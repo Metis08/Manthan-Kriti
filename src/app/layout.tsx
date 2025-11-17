@@ -1,11 +1,65 @@
+
+'use client';
 import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
+import { AuthContext, useAuth } from '@/hooks/use-auth';
+import { useState, useEffect, ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
 
-export const metadata: Metadata = {
-  title: 'Code Insights Dark',
-  description: 'Analyze and understand your codebases with AI.',
-};
+// This is a mock auth provider.
+// In a real app, you would integrate with Firebase Auth.
+function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<{uid: string, email: string | null} | null>(null);
+  const [loading, setLoading] = useState(true);
+  const router = useRouter();
+
+  useEffect(() => {
+    // Check for a mock user in localStorage
+    const mockUser = localStorage.getItem('mockUser');
+    if (mockUser) {
+      setUser(JSON.parse(mockUser));
+    }
+    setLoading(false);
+  }, []);
+
+  const signIn = (email: string) => {
+    setLoading(true);
+    setTimeout(() => {
+      const newUser = { uid: 'mock-uid-123', email };
+      localStorage.setItem('mockUser', JSON.stringify(newUser));
+      setUser(newUser);
+      setLoading(false);
+      router.push('/repositories');
+    }, 500);
+  };
+
+  const signUp = (email: string) => {
+    setLoading(true);
+    setTimeout(() => {
+      const newUser = { uid: 'mock-uid-456', email };
+      localStorage.setItem('mockUser', JSON.stringify(newUser));
+      setUser(newUser);
+      setLoading(false);
+      router.push('/repositories');
+    }, 500);
+  };
+
+  const signOut = () => {
+    setLoading(true);
+    setTimeout(() => {
+      localStorage.removeItem('mockUser');
+      setUser(null);
+      setLoading(false);
+      router.push('/sign-in');
+    }, 500);
+  };
+
+  const value = { user, loading, signIn, signUp, signOut };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
 
 export default function RootLayout({
   children,
@@ -21,7 +75,9 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body antialiased">
-        {children}
+        <AuthProvider>
+          {children}
+        </AuthProvider>
         <Toaster />
       </body>
     </html>

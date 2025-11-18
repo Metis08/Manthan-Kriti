@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { MermaidDiagram } from '@/components/mermaid-diagram';
 
 export default function AnalysisPage() {
   const params = useParams();
@@ -56,6 +57,15 @@ export default function AnalysisPage() {
         <Card>
             <CardHeader>
                 <Skeleton className="h-8 w-1/2" />
+                 <Skeleton className="h-4 w-1/3" />
+            </CardHeader>
+            <CardContent>
+                <Skeleton className="h-64 w-full" />
+            </CardContent>
+        </Card>
+        <Card>
+            <CardHeader>
+                <Skeleton className="h-8 w-1/2" />
             </CardHeader>
             <CardContent className="space-y-4">
                 <div className="space-y-2">
@@ -99,6 +109,18 @@ export default function AnalysisPage() {
               </p>
             </CardContent>
           </Card>
+
+          {analysisResult.architectureDiagram && (
+             <Card>
+                <CardHeader>
+                    <CardTitle>Architecture Diagram</CardTitle>
+                    <CardDescription>A visual representation of the project's components and flow.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <MermaidDiagram chart={analysisResult.architectureDiagram} />
+                </CardContent>
+             </Card>
+          )}
 
           <Card>
             <CardHeader>

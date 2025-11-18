@@ -126,6 +126,7 @@ const FileDocumentationSchema = z.object({
 
 const AnalyzeRepositoryOutputSchema = z.object({
   repositorySummary: z.string().describe('A high-level summary of the entire repository.'),
+  architectureDiagram: z.string().describe('A Mermaid syntax graph diagram visualizing the repository structure.'),
   files: z.array(FileDocumentationSchema).describe('Documentation for each file in the repository.'),
 });
 export type AnalyzeRepositoryOutput = z.infer<typeof AnalyzeRepositoryOutputSchema>;
@@ -137,10 +138,11 @@ export async function analyzeRepository(input: AnalyzeRepositoryInput): Promise<
 const summarizeRepositoryPrompt = ai.definePrompt({
     name: 'summarizeRepositoryPrompt',
     input: { schema: z.object({ repositoryName: z.string(), fileSummaries: z.string() }) },
-    output: { schema: z.object({ summary: z.string() }) },
-    prompt: `You are an expert software architect. Based on the following documentation for individual files from the repository "{{{repositoryName}}}", generate a high-level summary of the entire project.
+    output: { schema: z.object({ summary: z.string(), mermaidDiagram: z.string() }) },
+    prompt: `You are an expert software architect. Based on the following documentation for individual files from the repository "{{{repositoryName}}}", generate two things:
     
-    Explain the project's purpose, the technologies used, and how the different parts might work together.
+    1. A high-level summary of the entire project. Explain the project's purpose, the technologies used, and how the different parts might work together.
+    2. A Mermaid syntax flowchart (graph TD) visualizing the high-level architecture and flow of the project. The diagram should show how key components or files interact.
 
     File Documentations:
     {{{fileSummaries}}}
@@ -161,6 +163,7 @@ const analyzeRepositoryFlow = ai.defineFlow(
     if (filesToAnalyze.length === 0) {
         return {
             repositorySummary: "Could not analyze the repository. It might be private, empty, or contain no analyzable text files. Please check the repository name and permissions. You may also need to set a GITHUB_TOKEN in your .env file.",
+            architectureDiagram: 'graph TD\n  A[Analysis Failed] --> B(Check repository name and permissions)',
             files: [],
         };
     }
@@ -179,7 +182,7 @@ const analyzeRepositoryFlow = ai.defineFlow(
         }
     }
 
-    // 3. Combine summaries and generate a repository-level summary.
+    // 3. Combine summaries and generate a repository-level summary and diagram.
     const combinedDocs = fileDocumentations.map((doc, index) => 
         `File: ${filesToAnalyze[index].filePath}\nDocumentation: ${doc.documentation}`
     ).join('\n\n');
@@ -187,6 +190,7 @@ const analyzeRepositoryFlow = ai.defineFlow(
     if (fileDocumentations.length === 0) {
         return {
             repositorySummary: "Analysis could not be completed for any files. The repository may be empty or the AI model may be overloaded.",
+            architectureDiagram: 'graph TD\n  A[Analysis Failed] --> B(AI Model may be overloaded)',
             files: [],
         };
     }
@@ -198,6 +202,7 @@ const analyzeRepositoryFlow = ai.defineFlow(
 
     return {
       repositorySummary: summaryOutput?.summary ?? 'Could not summarize the repository.',
+      architectureDiagram: summaryOutput?.mermaidDiagram ?? 'graph TD\n  A[Could not generate diagram]',
       files: fileDocumentations.map((doc, index) => ({
         filePath: filesToAnalyze[index].filePath,
         documentation: doc.documentation,

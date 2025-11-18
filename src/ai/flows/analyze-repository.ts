@@ -16,13 +16,30 @@ import {
   GenerateDocumentationInput,
 } from './generate-documentation';
 
+const GITHUB_API_BASE_URL = 'https://api.github.com';
+
+function getGitHubHeaders() {
+    const headers: HeadersInit = {
+        'Accept': 'application/vnd.github.v3+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+    };
+    // This is a server-side flow, so we can safely use environment variables.
+    if (process.env.GITHUB_TOKEN) {
+        headers['Authorization'] = `Bearer ${process.env.GITHUB_TOKEN}`;
+    }
+    return headers;
+}
+
+
 // Helper function to recursively fetch file paths from a GitHub repository
 async function getFilePaths(repoName: string, path: string = ''): Promise<string[]> {
-    const response = await fetch(`https://api.github.com/repos/${repoName}/contents/${path}`);
+    const url = `${GITHUB_API_BASE_URL}/repos/${repoName}/contents/${path}`;
+    const response = await fetch(url, { headers: getGitHubHeaders() });
+
     if (!response.ok) {
-        console.error(`Failed to fetch contents for ${repoName} at path ${path}. Status: ${response.status}`);
-        // Return empty array if a directory or the repo itself is not found
-        if (response.status === 404) {
+        console.error(`Failed to fetch contents for ${repoName} at path ${path}. Status: ${response.status} ${response.statusText}`);
+        // Return empty array if a directory or the repo itself is not found or rate-limited
+        if (response.status === 404 || response.status === 403) {
             return [];
         }
         throw new Error(`GitHub API error: ${response.statusText}`);
@@ -52,9 +69,11 @@ async function getFilePaths(repoName: string, path: string = ''): Promise<string
 
 // Fetches the content of a single file from GitHub
 async function getFileContent(repoName: string, filePath: string): Promise<string | null> {
-    const response = await fetch(`https://api.github.com/repos/${repoName}/contents/${filePath}`);
+    const url = `${GITHUB_API_BASE_URL}/repos/${repoName}/contents/${filePath}`;
+    const response = await fetch(url, { headers: getGitHubHeaders() });
+
     if (!response.ok) {
-        console.error(`Failed to fetch content for ${filePath}. Status: ${response.status}`);
+        console.error(`Failed to fetch content for ${filePath}. Status: ${response.status} ${response.statusText}`);
         return null;
     }
     const data = await response.json();
@@ -141,7 +160,7 @@ const analyzeRepositoryFlow = ai.defineFlow(
     // If no files were found, return a user-friendly message.
     if (filesToAnalyze.length === 0) {
         return {
-            repositorySummary: "Could not analyze the repository. It might be private, empty, or contain no analyzable text files. Please check the repository name and permissions.",
+            repositorySummary: "Could not analyze the repository. It might be private, empty, or contain no analyzable text files. Please check the repository name and permissions. You may also need to set a GITHUB_TOKEN in your .env file.",
             files: [],
         };
     }
@@ -149,16 +168,28 @@ const analyzeRepositoryFlow = ai.defineFlow(
     // 2. Generate documentation for each file sequentially to avoid rate limiting.
     const fileDocumentations = [];
     for (const file of filesToAnalyze) {
-        const doc = await generateDocumentation({ code: file.code, filePath: file.filePath });
-        fileDocumentations.push(doc);
-        // Add a small delay between requests to avoid hitting rate limits or overloading the model.
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        try {
+            const doc = await generateDocumentation({ code: file.code, filePath: file.filePath });
+            fileDocumentations.push(doc);
+            // Add a small delay between requests to avoid hitting rate limits or overloading the model.
+            await new Promise(resolve => setTimeout(resolve, 1000));
+        } catch (e) {
+            console.error(`Failed to generate documentation for ${file.filePath}`, e);
+            // Continue to the next file if one fails.
+        }
     }
 
     // 3. Combine summaries and generate a repository-level summary.
     const combinedDocs = fileDocumentations.map((doc, index) => 
         `File: ${filesToAnalyze[index].filePath}\nDocumentation: ${doc.documentation}`
     ).join('\n\n');
+
+    if (fileDocumentations.length === 0) {
+        return {
+            repositorySummary: "Analysis could not be completed for any files. The repository may be empty or the AI model may be overloaded.",
+            files: [],
+        };
+    }
 
     const { output: summaryOutput } = await summarizeRepositoryPrompt({ 
         repositoryName, 

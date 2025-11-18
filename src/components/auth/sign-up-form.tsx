@@ -44,6 +44,7 @@ export function SignUpForm({ initialEmail = '' }: { initialEmail?: string }) {
         }
 
         setLoading(true);
+        setError(null);
 
         try {
             await createUserWithEmailAndPassword(auth, email, password);
@@ -53,7 +54,7 @@ export function SignUpForm({ initialEmail = '' }: { initialEmail?: string }) {
             if (e instanceof FirebaseError) {
               switch (e.code) {
                 case 'auth/email-already-in-use':
-                  errorMessage = 'This email is already in use.';
+                  errorMessage = 'This email is already in use. Please try signing in instead.';
                   break;
                 case 'auth/weak-password':
                   errorMessage = 'The password is too weak. It must be at least 6 characters long.';

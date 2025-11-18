@@ -6,6 +6,7 @@ import { analyzeRepository, AnalyzeRepositoryOutput } from '@/ai/flows/analyze-r
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { MermaidDiagram } from '@/components/mermaid-diagram';
 
 export default function AnalysisPage() {
   const params = useParams();
@@ -57,9 +58,15 @@ export default function AnalysisPage() {
                 <Skeleton className="h-4 w-full" />
                 <Skeleton className="h-4 w-full" />
                 <Skeleton className="h-4 w-5/6" />
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-4/6" />
+            </CardContent>
+        </Card>
+        <Card>
+            <CardHeader>
+                <Skeleton className="h-8 w-1/2" />
+                <Skeleton className="h-4 w-1/3" />
+            </CardHeader>
+            <CardContent>
+                <Skeleton className="h-64 w-full" />
             </CardContent>
         </Card>
     </div>
@@ -110,6 +117,19 @@ export default function AnalysisPage() {
               </p>
             </CardContent>
           </Card>
+          
+          {analysisResult.diagram && (
+            <Card>
+                <CardHeader>
+                    <CardTitle>File Structure Diagram</CardTitle>
+                    <CardDescription>A visual representation of the repository's file structure.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <MermaidDiagram chart={analysisResult.diagram} />
+                </CardContent>
+            </Card>
+          )}
+
         </div>
       ) : (
         renderEmptyState()
@@ -117,5 +137,3 @@ export default function AnalysisPage() {
     </div>
   );
 }
-
-    

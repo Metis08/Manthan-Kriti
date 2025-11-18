@@ -14,6 +14,10 @@ import { getGitHubHeaders } from '@/ai/github-utils';
 
 const GITHUB_API_BASE_URL = 'https://api.github.com';
 
+interface FileTree {
+    [key: string]: FileTree | string;
+}
+
 // Helper function to recursively fetch file paths from a GitHub repository
 async function getFilePaths(repoName: string, path: string = ''): Promise<string[]> {
     const url = `${GITHUB_API_BASE_URL}/repos/${repoName}/contents/${path}`;
@@ -153,6 +157,56 @@ function generateProgrammaticSummary(files: FileWithContent[]): string {
     return summary;
 }
 
+// Function to generate a Mermaid diagram of the file structure
+function generateFileStructureDiagram(files: FileWithContent[]): string {
+    if (files.length === 0) {
+        return '';
+    }
+
+    const tree: FileTree = {};
+    for (const file of files) {
+        const parts = file.path.split('/');
+        let currentLevel = tree;
+        parts.forEach((part, index) => {
+            if (index === parts.length - 1) {
+                currentLevel[part] = file.path; // Assign file path as leaf
+            } else {
+                currentLevel[part] = currentLevel[part] || {};
+                currentLevel = currentLevel[part] as FileTree;
+            }
+        });
+    }
+
+    let mermaidString = 'graph TD\n';
+    mermaidString += '    A(Repo Root) --> B(src)\n'; // Example, needs to be dynamic
+
+    function buildMermaid(node: FileTree, parentId: string, parentName: string) {
+        Object.entries(node).forEach(([name, child]) => {
+            const childId = `${parentId}_${name.replace(/[^a-zA-Z0-9]/g, '')}`;
+            if (typeof child === 'string') {
+                mermaidString += `    ${parentId}("${parentName}") --> ${childId}["${name}"]\n`;
+            } else {
+                mermaidString += `    ${parentId}("${parentName}") --> ${childId}(("${name}"))\n`;
+                buildMermaid(child, childId, name);
+            }
+        });
+    }
+
+    // A simplified build process for the diagram
+    const rootId = 'root';
+    mermaidString = 'graph TD\n';
+    const rootName = 'repo';
+    Object.keys(tree).forEach(key => {
+        const topLevelId = key.replace(/[^a-zA-Z0-9]/g, '');
+        mermaidString += `    ${rootId}("${rootName}") --> ${topLevelId}(("${key}"))\n`;
+        if (typeof tree[key] !== 'string') {
+            buildMermaid(tree[key] as FileTree, topLevelId, key);
+        }
+    });
+
+    return mermaidString;
+}
+
 
 const AnalyzeRepositoryInputSchema = z.object({
   repositoryName: z.string().describe('The full name of the repository, e.g., "owner/repo".'),
@@ -166,6 +220,7 @@ const FileDocumentationSchema = z.object({
 const AnalyzeRepositoryOutputSchema = z.object({
   repositorySummary: z.string().describe('A summary of the entire repository, its purpose, and technologies used.'),
   files: z.array(FileDocumentationSchema).describe('A list of files found in the repository.'),
+  diagram: z.string().describe('A Mermaid.js diagram representing the file structure.'),
 });
 export type AnalyzeRepositoryOutput = z.infer<typeof AnalyzeRepositoryOutputSchema>;
 
@@ -188,6 +243,7 @@ const analyzeRepositoryFlow = ai.defineFlow(
             return {
                 repositorySummary: "Could not analyze the repository. It might be private, empty, or contain no analyzable text files. Please check the repository name and permissions. You may also need to set a GITHUB_TOKEN in your .env file.",
                 files: [],
+                diagram: '',
             };
         }
 
@@ -195,12 +251,14 @@ const analyzeRepositoryFlow = ai.defineFlow(
             filePath: file.path,
         }));
         
-        // Generate summary programmatically
+        // Generate summary and diagram programmatically
         const summary = generateProgrammaticSummary(filesToAnalyze);
+        const diagram = generateFileStructureDiagram(filesToAnalyze);
 
         return {
             repositorySummary: summary,
             files: filePaths,
+            diagram: diagram,
         };
 
     } catch (e: any) {
@@ -209,6 +267,7 @@ const analyzeRepositoryFlow = ai.defineFlow(
         return {
             repositorySummary: `Failed to perform analysis. ${e.message}`,
             files: [],
+            diagram: '',
         };
     }
   }

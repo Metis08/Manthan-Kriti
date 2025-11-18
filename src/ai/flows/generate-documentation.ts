@@ -32,7 +32,7 @@ const generateDocumentationFlow = ai.defineFlow(
     outputSchema: GenerateDocumentationOutputSchema,
   },
   async ({ code, filePath }) => {
-    const userMessage = `You are an expert software developer tasked with generating documentation for code files.
+    const prompt = `You are an expert software developer tasked with generating documentation for code files.
 
 Generate clear and concise documentation for the following code file. Include a high-level overview,
 explanations of key functions and classes, and any relevant usage examples.
@@ -45,8 +45,8 @@ ${code}
 `;
 
     const { output } = await ai.generate({
-        messages: [{ role: 'user', content: [{ text: userMessage }] }],
-        model: 'googleai/chat-bison-001',
+        prompt: prompt,
+        model: 'googleai/text-bison-001',
     });
 
     try {

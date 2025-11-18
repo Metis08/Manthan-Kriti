@@ -34,43 +34,34 @@ const answerCodebaseQuestionFlow = ai.defineFlow(
     outputSchema: AnswerCodebaseQuestionOutputSchema,
   },
   async ({ question, repositoryName }) => {
-    let documentationContext = '';
-    const messages: any[] = [];
+    let promptText = '';
 
     if (repositoryName) {
-      messages.push({
-        role: 'system',
-        content: [{ text: "You are an expert developer helping a user understand their codebase. Use the provided project summary and file documentation to answer the question as accurately as possible. Your response should be a JSON object with a single key 'answer'."}]
-      });
-
       // 1. Analyze the repository to get the full context.
       const analysis = await analyzeRepository({ repositoryName });
       
       // 2. Format the context for the prompt.
       const fileDocs = analysis.files.map(f => `File: ${f.filePath}\nDocumentation: ${f.documentation}`).join('\n\n---\n\n');
-      documentationContext = `Repository Summary:\n${analysis.repositorySummary}\n\nFile-by-File Documentation:\n${fileDocs}`;
+      const documentationContext = `Repository Summary:\n${analysis.repositorySummary}\n\nFile-by-File Documentation:\n${fileDocs}`;
 
-      messages.push({
-        role: 'user',
-        content: [{ text: `Project Context:\n${documentationContext}\n\nQuestion: ${question}` }]
-      });
+      promptText = `You are an expert developer helping a user understand their codebase. Use the provided project summary and file documentation to answer the question as accurately as possible. Your response must be a JSON object with a single key 'answer'.
+
+Project Context:
+${documentationContext}
+
+Question: ${question}`;
 
     } else {
-        messages.push({
-            role: 'system',
-            content: [{ text: "You are an AI assistant. Your response should be a JSON object with a single key 'answer'." }]
-        });
-        messages.push({
-            role: 'user',
-            content: [{ text: `Question: ${question}` }]
-        });
+        promptText = `You are an AI assistant. Answer the user's question. Your response should be a JSON object with a single key 'answer'.
+
+Question: ${question}`;
     }
 
 
     // 3. Call the model with the question and the fetched context.
     const {output} = await ai.generate({
-        messages: messages,
-        model: 'googleai/chat-bison-001',
+        prompt: promptText,
+        model: 'googleai/text-bison-001',
     });
 
     try {

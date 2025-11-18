@@ -73,6 +73,6 @@ const answerCodebaseQuestionFlow = ai.defineFlow(
       documentationContext,
     });
     
-    return output!;
+    return output ?? { answer: "I'm sorry, I was unable to generate an answer. Please try again." };
   }
 );

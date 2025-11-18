@@ -44,6 +44,6 @@ const summarizeCodeFileFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await summarizeCodeFilePrompt(input);
-    return output!;
+    return output ?? { summary: 'Could not generate summary.' };
   }
 );

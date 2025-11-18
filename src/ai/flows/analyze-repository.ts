@@ -96,7 +96,7 @@ const analyzeRepositoryFlow = ai.defineFlow(
     });
 
     return {
-      repositorySummary: summaryOutput?.summary || 'Could not summarize the repository.',
+      repositorySummary: summaryOutput?.summary ?? 'Could not summarize the repository.',
       files: fileDocumentations.map((doc, index) => ({
         filePath: filesToAnalyze[index].filePath,
         documentation: doc.documentation,

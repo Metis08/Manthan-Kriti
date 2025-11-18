@@ -1,3 +1,4 @@
+
 'use client';
 import {
   SidebarContent,
@@ -21,7 +22,7 @@ const links = [
   { href: "/repositories", label: "Repositories", icon: Github },
   { href: "/code-files", label: "Code Files", icon: FileCode2 },
   { href: "/documentation", label: "Documentation", icon: BookText },
-  { href: "/q-and-a", label: "Q &amp; A", icon: MessageCircleQuestion },
+  { href: "/q-and-a", label: "Q & A", icon: MessageCircleQuestion },
   { href: "/ui-projects", label: "UI Projects", icon: LayoutTemplate },
 ];
 
@@ -40,7 +41,7 @@ export function SidebarNav() {
         <SidebarMenu>
           {links.map((link) => (
             <SidebarMenuItem key={link.href}>
-              <Link href={link.href} legacyBehavior passHref>
+              <Link href={link.href} passHref>
                 <SidebarMenuButton
                   asChild
                   isActive={pathname.startsWith(link.href)}

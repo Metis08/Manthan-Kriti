@@ -7,25 +7,33 @@ import { useFirebase } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { FirebaseError } from 'firebase/app';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 export function SignUpForm() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
     const { auth } = useFirebase();
     const { toast } = useToast();
+
+    useEffect(() => {
+        if (error) {
+            toast({
+                variant: 'destructive',
+                title: 'Sign Up Failed',
+                description: error,
+            });
+            setError(null);
+        }
+    }, [error, toast]);
     
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!auth) return;
 
         if (!email || !password) {
-            toast({
-                variant: 'destructive',
-                title: 'Sign Up Failed',
-                description: 'Please enter both email and password.',
-            });
+            setError('Please enter both email and password.');
             return;
         }
 
@@ -33,12 +41,11 @@ export function SignUpForm() {
 
         try {
             await createUserWithEmailAndPassword(auth, email, password);
-            // The modal will close automatically on successful login due to the parent state change.
-        } catch (error) {
-            console.error(error);
+            // Let onAuthStateChanged handle the redirect.
+        } catch (e: any) {
             let errorMessage = "An unexpected error occurred.";
-            if (error instanceof FirebaseError) {
-              switch (error.code) {
+            if (e instanceof FirebaseError) {
+              switch (e.code) {
                 case 'auth/email-already-in-use':
                   errorMessage = 'This email is already in use.';
                   break;
@@ -52,11 +59,7 @@ export function SignUpForm() {
                   errorMessage = 'Failed to create an account. Please try again.';
               }
             }
-            toast({
-              variant: 'destructive',
-              title: 'Sign Up Failed',
-              description: errorMessage,
-            });
+            setError(errorMessage);
         } finally {
             setLoading(false);
         }

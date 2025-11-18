@@ -3,42 +3,50 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useFirebase } from '@/firebase';
+import { useFirebase, initiateEmailSignIn } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { FirebaseError } from 'firebase/app';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 export function SignInForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const { auth } = useFirebase();
   const { toast } = useToast();
+
+  useEffect(() => {
+    if (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Authentication Failed',
+        description: error,
+      });
+      setError(null); // Reset error after showing toast
+    }
+  }, [error, toast]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!auth) return;
 
     if (!email || !password) {
-      toast({
-        variant: 'destructive',
-        title: 'Authentication Failed',
-        description: 'Please enter both email and password.',
-      });
+      setError('Please enter both email and password.');
       return;
     }
 
     setLoading(true);
 
     try {
+      // Use non-blocking sign-in
       await signInWithEmailAndPassword(auth, email, password);
-      // The modal will close automatically on successful login due to the parent state change.
-    } catch (error) {
-      console.error(error);
+      // Let onAuthStateChanged handle the redirect.
+    } catch (e: any) {
       let errorMessage = 'An unexpected error occurred.';
-      if (error instanceof FirebaseError) {
-        switch (error.code) {
+      if (e instanceof FirebaseError) {
+        switch (e.code) {
           case 'auth/user-not-found':
           case 'auth/wrong-password':
           case 'auth/invalid-credential':
@@ -51,11 +59,7 @@ export function SignInForm() {
             errorMessage = 'Failed to sign in. Please try again.';
         }
       }
-      toast({
-        variant: 'destructive',
-        title: 'Authentication Failed',
-        description: errorMessage,
-      });
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }

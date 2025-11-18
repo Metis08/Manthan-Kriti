@@ -66,17 +66,17 @@ export default function Home() {
     <div className="flex flex-col min-h-screen bg-background">
       <main className="flex-1">
         <section className="w-full py-24 md:py-32 lg:py-48 bg-grid-zinc-800/[0.2]">
-          <div className="container px-4 md:px-6">
-            <div className="flex flex-col items-center space-y-6 text-center">
+          <div className="container px-4 md:px-6 flex flex-col items-center justify-center text-center">
+            <div className="space-y-6">
               <h1 className="text-4xl font-bold tracking-tighter text-primary sm:text-6xl md:text-7xl">
                 Master Any Codebase
               </h1>
-              <p className="max-w-[700px] text-muted-foreground md:text-xl">
+              <p className="max-w-[700px] mx-auto text-muted-foreground md:text-xl">
                 Code Insights is an AI-powered platform that helps you
                 understand your code, generate documentation, and accelerate
                 your development workflow.
               </p>
-              <div className="flex flex-col gap-4 min-[400px]:flex-row">
+              <div className="flex flex-col gap-4 min-[400px]:flex-row justify-center">
                 <Button asChild size="lg">
                   <Link href="/sign-up">
                     Get Started Free

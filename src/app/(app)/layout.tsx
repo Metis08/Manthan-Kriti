@@ -1,6 +1,6 @@
 
 'use client';
-import { Header } from '@/components/layout/header';
+import { AppHeader } from '@/components/layout/app-header';
 import { SidebarNav } from '@/components/layout/sidebar-nav';
 import {
   Sidebar,
@@ -20,7 +20,7 @@ export default function AppLayout({
 
   useEffect(() => {
     if (!isUserLoading && !user) {
-      redirect('/sign-in');
+      redirect('/');
     }
   }, [user, isUserLoading]);
 
@@ -38,7 +38,7 @@ export default function AppLayout({
         <SidebarNav />
       </Sidebar>
       <SidebarInset>
-        <Header />
+        <AppHeader />
         <main className="min-h-[calc(100vh-4rem)] p-4 lg:p-6 animate-in fade-in duration-500">
           {children}
         </main>

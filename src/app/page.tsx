@@ -1,9 +1,12 @@
 
+'use client'
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowRight, Bot, Cpu, GitBranch, Github, BookCopy, Zap, Search, FileCode2 } from 'lucide-react';
+import { ArrowRight, Bot, Cpu, GitBranch, BookCopy, Zap, Search, FileCode2, Github } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { AuthModal } from '@/components/auth/auth-modal';
+import { useState } from 'react';
+
 
 const features = [
   {
@@ -62,122 +65,123 @@ const howItWorksSteps = [
   ];
 
 export default function Home() {
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+
   return (
-    <div className="flex flex-col min-h-screen bg-background">
-      <main className="flex-1">
-        <section className="w-full py-24 md:py-32 lg:py-48 bg-grid-zinc-800/[0.2]">
-          <div className="container px-4 md:px-6">
-            <div className="flex flex-col items-center justify-center space-y-6 text-center">
-              <h1 className="text-4xl font-bold tracking-tighter text-primary sm:text-6xl md:text-7xl">
-                Master Any Codebase
-              </h1>
-              <p className="max-w-[700px] mx-auto text-muted-foreground md:text-xl">
-                Code Insights is an AI-powered platform that helps you
-                understand your code, generate documentation, and accelerate
-                your development workflow.
-              </p>
-              <div className="flex flex-col gap-4 min-[400px]:flex-row justify-center">
-                <Button asChild size="lg">
-                  <Link href="/sign-up">
-                    Get Started Free
-                    <ArrowRight className="ml-2" />
-                  </Link>
-                </Button>
-                <Button asChild size="lg" variant="outline">
-                  <Link href="/repositories">
-                    <Github className="mr-2" />
-                    Connect your GitHub
-                  </Link>
-                </Button>
+    <>
+      <AuthModal open={authModalOpen} onOpenChange={setAuthModalOpen} />
+      <div className="flex flex-col min-h-screen bg-background">
+        <main className="flex-1">
+          <section className="w-full py-24 md:py-32 lg:py-48 bg-grid-zinc-800/[0.2]">
+            <div className="container px-4 md:px-6 flex flex-col items-center justify-center">
+              <div className="flex flex-col items-center justify-center space-y-6 text-center">
+                <h1 className="text-4xl font-bold tracking-tighter text-primary sm:text-6xl md:text-7xl">
+                  Master Any Codebase
+                </h1>
+                <p className="max-w-[700px] mx-auto text-muted-foreground md:text-xl">
+                  Code Insights is an AI-powered platform that helps you
+                  understand your code, generate documentation, and accelerate
+                  your development workflow.
+                </p>
+                <div className="flex flex-col gap-4 min-[400px]:flex-row justify-center">
+                  <Button onClick={() => setAuthModalOpen(true)} size="lg">
+                      Get Started Free
+                      <ArrowRight className="ml-2" />
+                  </Button>
+                  <Button asChild size="lg" variant="outline">
+                    <Link href="/repositories">
+                      <Github className="mr-2" />
+                      Connect your GitHub
+                    </Link>
+                  </Button>
+                </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        <section id="features" className="w-full py-12 md:py-24 lg:py-32 bg-background">
-          <div className="container px-4 md:px-6">
-            <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
-                <div className="inline-block rounded-lg bg-muted px-3 py-1 text-sm">
-                    Key Features
-                </div>
-                <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl">
-                Everything You Need to Master Any Codebase
-                </h2>
-                <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
-                Powerful AI tools that transform how you understand, document, and work with code.
-                </p>
-            </div>
-            <div className="mx-auto grid max-w-5xl items-start justify-center gap-8 sm:grid-cols-2 md:gap-12 lg:grid-cols-3">
-              {features.map((feature, index) => (
-                <div key={index} className="grid gap-4 text-center items-center justify-center">
-                    <div className="flex flex-col items-center gap-3 justify-center">
-                        <div className="bg-primary/10 text-primary p-3 rounded-full transition-all duration-300 hover:scale-110 hover:bg-primary/20">
-                            <feature.icon className="h-7 w-7" />
-                        </div>
-                        <h3 className="text-xl font-bold">{feature.title}</h3>
-                    </div>
-                    <p className="text-muted-foreground">
-                        {feature.description}
-                    </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section id="how-it-works" className="w-full py-12 md:py-24 lg:py-32 bg-muted/50">
+          <section id="features" className="w-full py-12 md:py-24 lg:py-32 bg-background">
             <div className="container px-4 md:px-6">
-            <div className="flex flex-col items-center justify-center space-y-4 text-center">
-                <div className="space-y-2">
-                <div className="inline-block rounded-lg bg-background px-3 py-1 text-sm">
-                    How It Works
-                </div>
-                <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl">
-                    A Simple, Powerful Process
-                </h2>
-                <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
-                    Our platform is designed to be intuitive and powerful, transforming complex codebases into understandable insights in just a few steps.
-                </p>
-                </div>
-            </div>
-            <div className="mx-auto grid max-w-4xl gap-8 py-12 md:grid-cols-2 md:gap-12 relative items-center">
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
-                    <Image src="https://picsum.photos/seed/rocket/400/400" alt="How it works" width={400} height={400} className="rounded-full opacity-10" data-ai-hint="abstract illustration" />
-                </div>
-                {howItWorksSteps.map((step, index) => (
-                    <div key={index} className="flex items-start gap-4 z-10">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary transition-all duration-300 hover:scale-110 hover:bg-primary/20">
-                            <step.icon className="h-6 w-6" />
-                        </div>
-                        <div className="grid gap-1 text-left">
-                            <h3 className="text-xl font-bold">{step.title}</h3>
-                            <p className="text-muted-foreground">{step.description}</p>
-                        </div>
-                    </div>
+              <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
+                  <div className="inline-block rounded-lg bg-muted px-3 py-1 text-sm">
+                      Key Features
+                  </div>
+                  <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl">
+                  Everything You Need to Master Any Codebase
+                  </h2>
+                  <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
+                  Powerful AI tools that transform how you understand, document, and work with code.
+                  </p>
+              </div>
+              <div className="mx-auto grid max-w-5xl items-start justify-center gap-8 sm:grid-cols-2 md:gap-12 lg:grid-cols-3">
+                {features.map((feature, index) => (
+                  <div key={index} className="grid gap-4 text-center items-center justify-center">
+                      <div className="flex flex-col items-center gap-3 justify-center">
+                          <div className="bg-primary/10 text-primary p-3 rounded-full transition-all duration-300 hover:scale-110 hover:bg-primary/20">
+                              <feature.icon className="h-7 w-7" />
+                          </div>
+                          <h3 className="text-xl font-bold">{feature.title}</h3>
+                      </div>
+                      <p className="text-muted-foreground">
+                          {feature.description}
+                      </p>
+                  </div>
                 ))}
+              </div>
             </div>
-            </div>
-        </section>
+          </section>
 
-        <section className="w-full py-12 md:py-24 lg:py-32">
-            <div className="container grid items-center justify-center gap-4 px-4 text-center md:px-6">
-                <div className="space-y-3">
-                    <h2 className="text-3xl font-bold tracking-tighter md:text-4xl/tight">Ready to Master Your Code?</h2>
-                    <p className="mx-auto max-w-[600px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
-                    Start analyzing repositories, generating documentation, and building faster—all for free.
-                    </p>
-                </div>
-                <div className="mx-auto w-full max-w-sm space-y-2">
-                    <Button asChild size="lg" className="w-full">
-                        <Link href="/sign-up">
-                            Get Started Free
-                            <ArrowRight className="ml-2" />
-                        </Link>
-                    </Button>
-                </div>
-            </div>
-        </section>
-      </main>
-    </div>
+          <section id="how-it-works" className="w-full py-12 md:py-24 lg:py-32 bg-muted/50">
+              <div className="container px-4 md:px-6">
+              <div className="flex flex-col items-center justify-center space-y-4 text-center">
+                  <div className="space-y-2">
+                  <div className="inline-block rounded-lg bg-background px-3 py-1 text-sm">
+                      How It Works
+                  </div>
+                  <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl">
+                      A Simple, Powerful Process
+                  </h2>
+                  <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
+                      Our platform is designed to be intuitive and powerful, transforming complex codebases into understandable insights in just a few steps.
+                  </p>
+                  </div>
+              </div>
+              <div className="mx-auto grid max-w-4xl gap-8 py-12 md:grid-cols-2 md:gap-12 relative items-center">
+                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+                      <Image src="https://picsum.photos/seed/rocket/400/400" alt="How it works" width={400} height={400} className="rounded-full opacity-10" data-ai-hint="abstract illustration" />
+                  </div>
+                  {howItWorksSteps.map((step, index) => (
+                      <div key={index} className="flex items-start gap-4 z-10">
+                          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary transition-all duration-300 hover:scale-110 hover:bg-primary/20">
+                              <step.icon className="h-6 w-6" />
+                          </div>
+                          <div className="grid gap-1 text-left">
+                              <h3 className="text-xl font-bold">{step.title}</h3>
+                              <p className="text-muted-foreground">{step.description}</p>
+                          </div>
+                      </div>
+                  ))}
+              </div>
+              </div>
+          </section>
+
+          <section className="w-full py-12 md:py-24 lg:py-32">
+              <div className="container grid items-center justify-center gap-4 px-4 text-center md:px-6">
+                  <div className="space-y-3">
+                      <h2 className="text-3xl font-bold tracking-tighter md:text-4xl/tight">Ready to Master Your Code?</h2>
+                      <p className="mx-auto max-w-[600px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
+                      Start analyzing repositories, generating documentation, and building faster—all for free.
+                      </p>
+                  </div>
+                  <div className="mx-auto w-full max-w-sm space-y-2">
+                      <Button onClick={() => setAuthModalOpen(true)} size="lg" className="w-full">
+                          Get Started Free
+                          <ArrowRight className="ml-2" />
+                      </Button>
+                  </div>
+              </div>
+          </section>
+        </main>
+      </div>
+    </>
   );
 }

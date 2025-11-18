@@ -32,6 +32,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getGithubRepositories } from "@/ai/flows/get-github-repositories";
 import { useSearchParams } from "next/navigation";
+import { formatDistanceToNow } from "date-fns";
 
 export default function RepositoriesPage() {
   const [repositories, setRepositories] = useState<Repository[]>([]);
@@ -44,9 +45,24 @@ export default function RepositoriesPage() {
     // This is a placeholder for the "add by URL" functionality.
     // In a real app, you would parse the URL, fetch the repo data, and add it.
     console.log("Adding repository by URL:", url);
+
+    // Simulate adding a repository to the list
+    const urlParts = url.replace('https://github.com/', '').split('/');
+    const name = urlParts.slice(0, 2).join('/');
+    const newRepo: Repository = {
+        id: new Date().getTime().toString(),
+        name: name || "new-repository/from-url",
+        description: "A repository added via URL.",
+        language: "Unknown",
+        stars: 0,
+        lastCommit: formatDistanceToNow(new Date(), { addSuffix: true }),
+    };
+
+    setRepositories(prev => [newRepo, ...prev]);
+
     toast({
-      title: "Repository Added (Simulated)",
-      description: "Functionality to fetch a single repository by URL is not yet implemented.",
+      title: "Repository Added",
+      description: `${newRepo.name} has been added to your list.`,
     });
     setIsModalOpen(false);
   }

@@ -1,6 +1,6 @@
 
 'use client';
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import { analyzeRepository, AnalyzeRepositoryOutput } from '@/ai/flows/analyze-repository';
 import { PageHeader } from '@/components/page-header';
@@ -21,28 +21,28 @@ export default function AnalysisPage() {
     return decodeURIComponent(repoPath);
   }, [params.repo]);
 
-  useEffect(() => {
-    const performAnalysis = async () => {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const result = await analyzeRepository({ repositoryName });
-        setAnalysisResult(result);
-      } catch (e) {
-        console.error("Analysis failed:", e);
-        setError("Failed to analyze the repository. Please try again.");
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    if (repositoryName) {
-      performAnalysis();
-    } else {
-      // If there's no repository name, stop loading and show an empty state.
+  const performAnalysis = useCallback(async () => {
+    if (!repositoryName) {
+      setIsLoading(false);
+      return;
+    }
+    
+    setIsLoading(true);
+    setError(null);
+    try {
+      const result = await analyzeRepository({ repositoryName });
+      setAnalysisResult(result);
+    } catch (e) {
+      console.error("Analysis failed:", e);
+      setError("Failed to analyze the repository. Please try again.");
+    } finally {
       setIsLoading(false);
     }
   }, [repositoryName]);
+
+  useEffect(() => {
+    performAnalysis();
+  }, [performAnalysis]);
 
   const renderLoadingState = () => (
     <div className="space-y-6">

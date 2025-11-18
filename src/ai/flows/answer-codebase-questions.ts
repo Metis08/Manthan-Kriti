@@ -34,28 +34,42 @@ const answerCodebaseQuestionFlow = ai.defineFlow(
     outputSchema: AnswerCodebaseQuestionOutputSchema,
   },
   async ({ question, repositoryName }) => {
-    let documentationContext: string | undefined;
-
-    let systemPrompt = "You are an AI assistant.";
+    let documentationContext = '';
+    const messages: any[] = [];
 
     if (repositoryName) {
-      systemPrompt = "You are an expert developer helping a user understand their codebase. Use the provided project summary and file documentation to answer the question as accurately as possible.";
+      messages.push({
+        role: 'system',
+        content: [{ text: "You are an expert developer helping a user understand their codebase. Use the provided project summary and file documentation to answer the question as accurately as possible."}]
+      });
+
       // 1. Analyze the repository to get the full context.
       const analysis = await analyzeRepository({ repositoryName });
       
       // 2. Format the context for the prompt.
       const fileDocs = analysis.files.map(f => `File: ${f.filePath}\nDocumentation: ${f.documentation}`).join('\n\n---\n\n');
       documentationContext = `Repository Summary:\n${analysis.repositorySummary}\n\nFile-by-File Documentation:\n${fileDocs}`;
+
+      messages.push({
+        role: 'user',
+        content: [{ text: `Project Context:\n${documentationContext}\n\nQuestion: ${question}` }]
+      });
+
+    } else {
+        messages.push({
+            role: 'system',
+            content: [{ text: "You are an AI assistant." }]
+        });
+        messages.push({
+            role: 'user',
+            content: [{ text: `Question: ${question}` }]
+        });
     }
 
-    const fullPrompt = `
-      ${documentationContext ? `Project Context:\n${documentationContext}\n\n` : ''}
-      Question: ${question}
-    `;
 
     // 3. Call the model with the question and the fetched context.
     const {output} = await ai.generate({
-        prompt: fullPrompt,
+        messages: messages,
         model: 'googleai/chat-bison-001',
         output: {
             schema: AnswerCodebaseQuestionOutputSchema,

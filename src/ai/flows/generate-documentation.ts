@@ -37,6 +37,8 @@ const generateDocumentationFlow = ai.defineFlow(
 Generate clear and concise documentation for the following code file. Include a high-level overview,
 explanations of key functions and classes, and any relevant usage examples.
 
+Your response must be a JSON object with a single key "documentation" containing the generated documentation as a string.
+
 File Path: ${filePath}
 Code:
 ${code}
@@ -45,11 +47,22 @@ ${code}
     const { output } = await ai.generate({
         messages: [{ role: 'user', content: [{ text: userMessage }] }],
         model: 'googleai/chat-bison-001',
-        output: {
-            schema: GenerateDocumentationOutputSchema,
-        }
     });
 
-    return output ?? { documentation: 'Could not generate documentation for this file.' };
+    try {
+        if (output) {
+            // The model output is a string, which we need to parse as JSON.
+            const jsonResponse = JSON.parse(output as string);
+            // Validate the parsed object against our Zod schema
+            const parsed = GenerateDocumentationOutputSchema.parse(jsonResponse);
+            return parsed;
+        }
+    } catch (e) {
+        console.error("Failed to parse documentation response:", e);
+        console.error("Raw model output:", output);
+        return { documentation: 'Could not parse documentation from AI response.' };
+    }
+
+    return { documentation: 'Could not generate documentation for this file.' };
   }
 );

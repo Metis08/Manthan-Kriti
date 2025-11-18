@@ -40,7 +40,7 @@ const answerCodebaseQuestionFlow = ai.defineFlow(
     if (repositoryName) {
       messages.push({
         role: 'system',
-        content: [{ text: "You are an expert developer helping a user understand their codebase. Use the provided project summary and file documentation to answer the question as accurately as possible."}]
+        content: [{ text: "You are an expert developer helping a user understand their codebase. Use the provided project summary and file documentation to answer the question as accurately as possible. Your response should be a JSON object with a single key 'answer'."}]
       });
 
       // 1. Analyze the repository to get the full context.
@@ -58,7 +58,7 @@ const answerCodebaseQuestionFlow = ai.defineFlow(
     } else {
         messages.push({
             role: 'system',
-            content: [{ text: "You are an AI assistant." }]
+            content: [{ text: "You are an AI assistant. Your response should be a JSON object with a single key 'answer'." }]
         });
         messages.push({
             role: 'user',
@@ -71,14 +71,20 @@ const answerCodebaseQuestionFlow = ai.defineFlow(
     const {output} = await ai.generate({
         messages: messages,
         model: 'googleai/chat-bison-001',
-        output: {
-            schema: AnswerCodebaseQuestionOutputSchema,
-        },
-        config: {
-            // Include system prompt if needed by the model
-        }
     });
+
+    try {
+        if (output) {
+            const jsonResponse = JSON.parse(output as string);
+            const parsed = AnswerCodebaseQuestionOutputSchema.parse(jsonResponse);
+            return parsed;
+        }
+    } catch (e) {
+        console.error("Failed to parse answer response:", e);
+        console.error("Raw model output:", output);
+        return { answer: "I'm sorry, I was unable to parse the answer. Please try again." };
+    }
     
-    return output ?? { answer: "I'm sorry, I was unable to generate an answer. Please try again." };
+    return { answer: "I'm sorry, I was unable to generate an answer. Please try again." };
   }
 );

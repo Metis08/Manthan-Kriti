@@ -22,7 +22,7 @@ export function SignUpForm({ initialEmail = '' }: { initialEmail?: string }) {
         }
     }, [initialEmail]);
     
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!auth) return;
 
@@ -37,35 +37,34 @@ export function SignUpForm({ initialEmail = '' }: { initialEmail?: string }) {
 
         setLoading(true);
 
-        // Initiate sign-up without awaiting. The onAuthStateChanged listener
-        // will handle the successful authentication and redirect.
-        createUserWithEmailAndPassword(auth, email, password)
-            .catch((e: any) => {
-                let errorMessage = "An unexpected error occurred.";
-                if (e instanceof FirebaseError) {
-                  switch (e.code) {
-                    case 'auth/email-already-in-use':
-                      errorMessage = 'This email is already in use. Please try signing in instead.';
-                      break;
-                    case 'auth/weak-password':
-                      errorMessage = 'The password is too weak. It must be at least 6 characters long.';
-                      break;
-                    case 'auth/invalid-email':
-                      errorMessage = 'Please enter a valid email address.';
-                      break;
-                    default:
-                      errorMessage = 'Failed to create an account. Please try again.';
-                  }
-                }
-                toast({
-                    variant: 'destructive',
-                    title: 'Sign Up Failed',
-                    description: errorMessage,
-                });
-            })
-            .finally(() => {
-                setLoading(false);
+        try {
+            await createUserWithEmailAndPassword(auth, email, password);
+            // On success, onAuthStateChanged listener will handle the redirect.
+        } catch (e: any) {
+            let errorMessage = "An unexpected error occurred.";
+            if (e instanceof FirebaseError) {
+              switch (e.code) {
+                case 'auth/email-already-in-use':
+                  errorMessage = 'This email is already in use. Please try signing in instead.';
+                  break;
+                case 'auth/weak-password':
+                  errorMessage = 'The password is too weak. It must be at least 6 characters long.';
+                  break;
+                case 'auth/invalid-email':
+                  errorMessage = 'Please enter a valid email address.';
+                  break;
+                default:
+                  errorMessage = 'Failed to create an account. Please try again.';
+              }
+            }
+            toast({
+                variant: 'destructive',
+                title: 'Sign Up Failed',
+                description: errorMessage,
             });
+        } finally {
+            setLoading(false);
+        }
     };
 
   return (

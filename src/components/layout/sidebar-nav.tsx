@@ -14,6 +14,7 @@ import {
   Home,
   LayoutTemplate,
   MessageCircleQuestion,
+  Search,
   Triangle,
 } from "lucide-react";
 import Link from "next/link";
@@ -22,6 +23,7 @@ import { usePathname } from "next/navigation";
 const links = [
   { href: "/", label: "Home", icon: Home },
   { href: "/repositories", label: "Repositories", icon: Github },
+  { href: "/analysis", label: "Analysis", icon: Search },
   { href: "/code-files", label: "Code Files", icon: FileCode2 },
   { href: "/documentation", label: "Documentation", icon: BookText },
   { href: "/q-and-a", label: "Q & A", icon: MessageCircleQuestion },
@@ -43,9 +45,9 @@ export function SidebarNav() {
         <SidebarMenu>
           {links.map((link) => (
             <SidebarMenuItem key={link.href}>
-              <Link href={link.href}>
+              <Link href={link.href} passHref>
                 <SidebarMenuButton
-                  isActive={pathname === link.href}
+                  isActive={pathname.startsWith(link.href) && (link.href !== '/' || pathname === '/')}
                   tooltip={{
                     children: link.label,
                   }}

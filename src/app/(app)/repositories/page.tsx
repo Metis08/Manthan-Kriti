@@ -163,7 +163,9 @@ export default function RepositoriesPage() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem>Analyze</DropdownMenuItem>
+                          <DropdownMenuItem asChild>
+                            <Link href={`/analysis/${encodeURIComponent(repo.name)}`}>Analyze</Link>
+                          </DropdownMenuItem>
                           <DropdownMenuItem asChild>
                               <Link href="/code-files">View Files</Link>
                           </DropdownMenuItem>

@@ -248,8 +248,10 @@ const analyzeRepositoryFlow = ai.defineFlow(
             filePath: file.path,
         }));
         
-        // Generate summary and diagram programmatically
-        const summary = generateProgrammaticSummary(filesToAnalyze);
+        // Prioritize README.md for the summary, otherwise generate a programmatic one.
+        const readmeFile = filesToAnalyze.find(file => file.path.toLowerCase() === 'readme.md');
+        const summary = readmeFile ? readmeFile.content : generateProgrammaticSummary(filesToAnalyze);
+        
         const diagram = generateFileStructureDiagram(filesToAnalyze);
 
         return {

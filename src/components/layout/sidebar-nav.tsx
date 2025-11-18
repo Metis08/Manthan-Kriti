@@ -11,6 +11,7 @@ import {
   BookText,
   FileCode2,
   Github,
+  Home,
   LayoutTemplate,
   MessageCircleQuestion,
   Triangle,
@@ -19,6 +20,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const links = [
+  { href: "/", label: "Home", icon: Home },
   { href: "/repositories", label: "Repositories", icon: Github },
   { href: "/code-files", label: "Code Files", icon: FileCode2 },
   { href: "/documentation", label: "Documentation", icon: BookText },
@@ -44,7 +46,7 @@ export function SidebarNav() {
               <Link href={link.href} passHref legacyBehavior>
                 <SidebarMenuButton
                   as="a"
-                  isActive={pathname.startsWith(link.href)}
+                  isActive={pathname === link.href}
                   tooltip={{
                     children: link.label,
                   }}

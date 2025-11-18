@@ -32,7 +32,7 @@ export function AppHeader() {
       <header className="sticky top-0 z-20 flex h-16 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:px-6">
         <div className="flex items-center gap-2">
           <SidebarTrigger />
-          <Link href="/repositories" className="flex items-center justify-center gap-2">
+          <Link href="/" className="flex items-center justify-center gap-2">
             <Triangle className="h-6 w-6 text-primary" />
             <span className="font-headline text-lg font-semibold">Code Insights</span>
           </Link>

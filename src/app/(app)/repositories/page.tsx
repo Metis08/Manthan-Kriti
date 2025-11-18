@@ -34,6 +34,8 @@ import { getGithubRepositories } from "@/ai/flows/get-github-repositories";
 import { useSearchParams } from "next/navigation";
 import { formatDistanceToNow } from "date-fns";
 
+const REPO_SESSION_KEY = 'github_repositories';
+
 export default function RepositoriesPage() {
   const [repositories, setRepositories] = useState<Repository[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -58,7 +60,11 @@ export default function RepositoriesPage() {
         lastCommit: formatDistanceToNow(new Date(), { addSuffix: true }),
     };
 
-    setRepositories(prev => [newRepo, ...prev]);
+    setRepositories(prev => {
+        const updatedRepos = [newRepo, ...prev];
+        sessionStorage.setItem(REPO_SESSION_KEY, JSON.stringify(updatedRepos));
+        return updatedRepos;
+    });
 
     toast({
       title: "Repository Added",
@@ -72,6 +78,7 @@ export default function RepositoriesPage() {
     try {
       const fetchedRepositories = await getGithubRepositories({ username });
       setRepositories(fetchedRepositories);
+      sessionStorage.setItem(REPO_SESSION_KEY, JSON.stringify(fetchedRepositories));
       if (fetchedRepositories.length === 0) {
         toast({
             title: "No repositories found",
@@ -91,8 +98,15 @@ export default function RepositoriesPage() {
   };
 
   useEffect(() => {
+    // On initial load, try to get repositories from session storage
+    const storedRepos = sessionStorage.getItem(REPO_SESSION_KEY);
+    if (storedRepos) {
+      setRepositories(JSON.parse(storedRepos));
+    }
+
     const username = searchParams.get('username');
     if (username) {
+        // If there's a username in the URL, always fetch to get the latest.
         fetchRepositories(username);
     }
   }, [searchParams]);

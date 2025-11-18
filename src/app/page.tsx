@@ -107,12 +107,12 @@ export default function Home() {
                 Powerful AI tools that transform how you understand, document, and work with code.
                 </p>
             </div>
-            <div className="mx-auto grid max-w-5xl items-center justify-center gap-8 sm:grid-cols-2 md:gap-12 lg:grid-cols-3">
+            <div className="mx-auto grid max-w-5xl items-start justify-center gap-8 sm:grid-cols-2 md:gap-12 lg:grid-cols-3">
               {features.map((feature, index) => (
-                <div key={index} className="grid gap-2 text-center items-center justify-center">
-                    <div className="flex items-center gap-3 justify-center">
-                        <div className="bg-primary/10 text-primary p-2 rounded-full">
-                            <feature.icon className="h-6 w-6" />
+                <div key={index} className="grid gap-4 text-center items-center justify-center">
+                    <div className="flex flex-col items-center gap-3 justify-center">
+                        <div className="bg-primary/10 text-primary p-3 rounded-full transition-all duration-300 hover:scale-110 hover:bg-primary/20">
+                            <feature.icon className="h-7 w-7" />
                         </div>
                         <h3 className="text-xl font-bold">{feature.title}</h3>
                     </div>
@@ -125,7 +125,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="how-it-works" className="w-full py-12 md:py-24 lg:py-32 bg-muted">
+        <section id="how-it-works" className="w-full py-12 md:py-24 lg:py-32 bg-muted/50">
             <div className="container px-4 md:px-6">
             <div className="flex flex-col items-center justify-center space-y-4 text-center">
                 <div className="space-y-2">
@@ -146,10 +146,10 @@ export default function Home() {
                 </div>
                 {howItWorksSteps.map((step, index) => (
                     <div key={index} className="flex items-start gap-4 z-10">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary transition-all duration-300 hover:scale-110 hover:bg-primary/20">
                             <step.icon className="h-6 w-6" />
                         </div>
-                        <div className="grid gap-1">
+                        <div className="grid gap-1 text-left">
                             <h3 className="text-xl font-bold">{step.title}</h3>
                             <p className="text-muted-foreground">{step.description}</p>
                         </div>

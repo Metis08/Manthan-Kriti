@@ -15,9 +15,8 @@ import { z } from 'genkit';
 import {
   generateDocumentation,
   GenerateDocumentationInput,
-  GenerateDocumentationOutput,
 } from './generate-documentation';
-import { summarizeCodeFile, SummarizeCodeFileInput, SummarizeCodeFileOutput } from './summarize-code-files';
+import { summarizeCodeFile } from './summarize-code-files';
 
 // Mock function to simulate fetching files from a GitHub repository
 async function getRepositoryFiles(repoName: string): Promise<GenerateDocumentationInput[]> {
@@ -33,7 +32,7 @@ async function getRepositoryFiles(repoName: string): Promise<GenerateDocumentati
     // Simulate a network delay
     await new Promise(resolve => setTimeout(resolve, 1000));
     
-    return mockFiles;
+    return mockFiles.map(f => ({ code: f.code, filePath: f.filePath, language: f.language }));
 }
 
 

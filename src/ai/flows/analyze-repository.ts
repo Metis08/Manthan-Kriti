@@ -1,4 +1,3 @@
-
 'use server';
 /**
  * @fileOverview Flow for analyzing a GitHub repository.
@@ -167,7 +166,7 @@ const FileDocumentationSchema = z.object({
 });
 
 const AnalyzeRepositoryOutputSchema = z.object({
-  repositorySummary: z.string().describe('A detailed summary of the entire repository, its purpose, and technologies used.'),
+  repositorySummary: z.string().describe('A summary of the entire repository, its purpose, and technologies used.'),
   files: z.array(FileDocumentationSchema).describe('A list of files and their generated documentation.'),
 });
 export type AnalyzeRepositoryOutput = z.infer<typeof AnalyzeRepositoryOutputSchema>;

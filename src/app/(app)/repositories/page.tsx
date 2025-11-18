@@ -25,22 +25,34 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { repositories as initialRepositories } from "@/lib/data";
+import { useToast } from "@/hooks/use-toast";
 import type { Repository } from "@/lib/types";
-import { formatDistanceToNow } from "date-fns";
 import { MoreHorizontal, PlusCircle, Star } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { getGithubRepositories } from "@/ai/flows/get-github-repositories";
 
 export default function RepositoriesPage() {
   const [repositories, setRepositories] = useState<Repository[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
 
-  const handleAddRepository = (username: string) => {
-    // For now, we'll just add the mock data.
-    // In a real app, you would fetch the user's repositories from the GitHub API.
-    console.log(`Fetching repositories for ${username}`);
-    setRepositories(initialRepositories);
+  const handleAddRepository = async (username: string) => {
+    setIsLoading(true);
+    try {
+      const fetchedRepositories = await getGithubRepositories({ username });
+      setRepositories(fetchedRepositories);
+    } catch (error) {
+      console.error("Failed to fetch repositories:", error);
+      toast({
+        variant: "destructive",
+        title: "Error fetching repositories",
+        description: "Could not fetch repositories for the given username. Please check the username and try again.",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -77,7 +89,13 @@ export default function RepositoriesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {repositories.length > 0 ? (
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="h-24 text-center">
+                    Fetching repositories...
+                  </TableCell>
+                </TableRow>
+              ) : repositories.length > 0 ? (
                 repositories.map((repo) => (
                   <TableRow key={repo.id}>
                     <TableCell>

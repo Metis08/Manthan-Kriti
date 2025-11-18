@@ -5,9 +5,13 @@ import { Triangle } from 'lucide-react';
 import Link from 'next/link';
 import { AuthModal } from '@/components/auth/auth-modal';
 import { useState } from 'react';
+import { useUser } from '@/firebase';
+import { useRouter } from 'next/navigation';
 
 export function Header() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const { user, isUserLoading } = useUser();
+  const router = useRouter();
 
   return (
     <>
@@ -38,8 +42,14 @@ export function Header() {
               </nav>
 
             <nav className="flex items-center gap-2">
-                <Button variant="ghost" onClick={() => setAuthModalOpen(true)}>Sign In</Button>
-                <Button onClick={() => setAuthModalOpen(true)}>Sign Up</Button>
+              {!isUserLoading && user ? (
+                  <Button variant="ghost" onClick={() => router.push('/repositories')}>Go to My Repos</Button>
+              ) : (
+                <>
+                  <Button variant="ghost" onClick={() => setAuthModalOpen(true)}>Sign In</Button>
+                  <Button onClick={() => setAuthModalOpen(true)}>Sign Up</Button>
+                </>
+              )}
             </nav>
         </div>
       </header>

@@ -21,9 +21,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const links = [
-  { href: "/", label: "Home", icon: Home },
   { href: "/repositories", label: "Repositories", icon: Github },
-  { href: "/analysis", label: "Analysis", icon: Search },
+  { href: "/analysis", label: "Analysis", icon: Search, isWildcard: true },
   { href: "/code-files", label: "Code Files", icon: FileCode2 },
   { href: "/documentation", label: "Documentation", icon: BookText },
   { href: "/q-and-a", label: "Q & A", icon: MessageCircleQuestion },
@@ -43,11 +42,24 @@ export function SidebarNav() {
       </SidebarHeader>
       <SidebarContent>
         <SidebarMenu>
+            <SidebarMenuItem>
+              <Link href="/" passHref>
+                <SidebarMenuButton
+                  isActive={pathname === '/'}
+                  tooltip={{
+                    children: "Home",
+                  }}
+                >
+                  <Home />
+                  <span>Home</span>
+                </SidebarMenuButton>
+              </Link>
+            </SidebarMenuItem>
           {links.map((link) => (
             <SidebarMenuItem key={link.href}>
               <Link href={link.href} passHref>
                 <SidebarMenuButton
-                  isActive={pathname.startsWith(link.href) && (link.href !== '/' || pathname === '/')}
+                  isActive={link.isWildcard ? pathname.startsWith(link.href) : pathname === link.href}
                   tooltip={{
                     children: link.label,
                   }}

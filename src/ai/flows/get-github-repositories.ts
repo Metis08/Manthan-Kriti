@@ -43,17 +43,17 @@ const getGithubRepositoriesFlow = ai.defineFlow(
     try {
       const response = await fetch(`https://api.github.com/users/${username}/repos`);
       
-      // Explicitly check for non-successful HTTP responses.
+      // Explicitly check for non-successful HTTP responses. This handles API errors like 404 Not Found.
       if (!response.ok) {
         console.error(`GitHub API responded with status ${response.status} for username: ${username}`);
-        return []; // Return empty array on API errors (e.g., 404 Not Found).
+        return []; // Return empty array on API errors.
       }
 
       const data = await response.json();
 
       // Ensure the response is an array before processing.
       if (!Array.isArray(data)) {
-        console.error(`GitHub API did not return an array for username: ${username}`);
+        console.error(`GitHub API did not return an array for username: ${username}. Response:`, data);
         return [];
       }
       
@@ -68,7 +68,7 @@ const getGithubRepositoriesFlow = ai.defineFlow(
 
       return repositories;
     } catch (error) {
-      // This will catch network errors or JSON parsing errors.
+      // This will catch network errors (e.g., DNS issues, no internet) or JSON parsing errors.
       console.error("Error fetching from GitHub API:", error);
       return []; // Return empty array on any exception.
     }

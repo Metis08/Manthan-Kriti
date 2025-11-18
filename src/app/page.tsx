@@ -6,6 +6,10 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { AuthModal } from '@/components/auth/auth-modal';
 import { useState } from 'react';
+import { AddRepositoryModal } from '@/components/repositories/add-repository-modal';
+import { useRouter } from 'next/navigation';
+import { useToast } from '@/hooks/use-toast';
+import { getGithubRepositories } from '@/ai/flows/get-github-repositories';
 
 
 const features = [
@@ -66,10 +70,42 @@ const howItWorksSteps = [
 
 export default function Home() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [isRepoModalOpen, setIsRepoModalOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const handleConnectGithub = async (username: string) => {
+    setIsLoading(true);
+    try {
+      // We are not setting the state here, just fetching to ensure the username is valid
+      // and then redirecting. The repositories page will be responsible for fetching.
+      // A more advanced implementation might pass the repositories as props or use a global state.
+      await getGithubRepositories({ username });
+      router.push(`/repositories?username=${username}`);
+    } catch (error) {
+      console.error("Failed to fetch repositories:", error);
+      toast({
+        variant: "destructive",
+        title: "Error fetching repositories",
+        description: "Could not fetch repositories for the given username. Please check the username and try again.",
+      });
+    } finally {
+      setIsLoading(false);
+      setIsRepoModalOpen(false);
+    }
+  };
+
 
   return (
     <>
       <AuthModal open={authModalOpen} onOpenChange={setAuthModalOpen} />
+      <AddRepositoryModal
+        isOpen={isRepoModalOpen}
+        onOpenChange={setIsRepoModalOpen}
+        onAddRepository={handleConnectGithub}
+        isLoading={isLoading}
+      />
       <div className="flex flex-col min-h-screen bg-background">
         <main className="flex-1">
           <section className="w-full py-24 md:py-32 lg:py-48 bg-grid-zinc-800/[0.2]">
@@ -88,11 +124,9 @@ export default function Home() {
                       Get Started Free
                       <ArrowRight className="ml-2" />
                   </Button>
-                  <Button asChild size="lg" variant="outline">
-                    <Link href="/repositories">
+                  <Button onClick={() => setIsRepoModalOpen(true)} size="lg" variant="outline">
                       <Github className="mr-2" />
                       Connect your GitHub
-                    </Link>
                   </Button>
                 </div>
               </div>

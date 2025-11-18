@@ -2,7 +2,7 @@
 'use client';
 
 import { PageHeader } from "@/components/page-header";
-import { AddRepositoryModal } from "@/components/repositories/add-repository-modal";
+import { AddSourceModal } from "@/components/repositories/add-source-modal";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -29,20 +29,39 @@ import { useToast } from "@/hooks/use-toast";
 import type { Repository } from "@/lib/types";
 import { MoreHorizontal, PlusCircle, Star } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getGithubRepositories } from "@/ai/flows/get-github-repositories";
+import { useSearchParams } from "next/navigation";
 
 export default function RepositoriesPage() {
   const [repositories, setRepositories] = useState<Repository[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
+  const searchParams = useSearchParams();
 
-  const handleAddRepository = async (username: string) => {
+  const handleAddRepositoryByUrl = (url: string) => {
+    // This is a placeholder for the "add by URL" functionality.
+    // In a real app, you would parse the URL, fetch the repo data, and add it.
+    console.log("Adding repository by URL:", url);
+    toast({
+      title: "Repository Added (Simulated)",
+      description: "Functionality to fetch a single repository by URL is not yet implemented.",
+    });
+    setIsModalOpen(false);
+  }
+
+  const fetchRepositories = async (username: string) => {
     setIsLoading(true);
     try {
       const fetchedRepositories = await getGithubRepositories({ username });
       setRepositories(fetchedRepositories);
+      if (fetchedRepositories.length === 0) {
+        toast({
+            title: "No repositories found",
+            description: "No public repositories were found for the given username.",
+        });
+      }
     } catch (error) {
       console.error("Failed to fetch repositories:", error);
       toast({
@@ -55,12 +74,19 @@ export default function RepositoriesPage() {
     }
   };
 
+  useEffect(() => {
+    const username = searchParams.get('username');
+    if (username) {
+        fetchRepositories(username);
+    }
+  }, [searchParams]);
+
   return (
     <div className="container mx-auto py-4">
-       <AddRepositoryModal
+       <AddSourceModal
         isOpen={isModalOpen}
         onOpenChange={setIsModalOpen}
-        onAddRepository={handleAddRepository}
+        onAddRepository={handleAddRepositoryByUrl}
       />
       <PageHeader title="Repositories">
         <Button onClick={() => setIsModalOpen(true)}>

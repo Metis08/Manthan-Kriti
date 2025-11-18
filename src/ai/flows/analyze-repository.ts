@@ -12,6 +12,7 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { getGitHubHeaders } from '@/ai/github-utils';
+import { generateDocumentation } from './generate-documentation';
 
 const GITHUB_API_BASE_URL = 'https://api.github.com';
 
@@ -106,10 +107,17 @@ const AnalyzeRepositoryInputSchema = z.object({
 });
 export type AnalyzeRepositoryInput = z.infer<typeof AnalyzeRepositoryInputSchema>;
 
+const FileDocumentationSchema = z.object({
+    filePath: z.string(),
+    documentation: z.string(),
+});
+
 const AnalyzeRepositoryOutputSchema = z.object({
   repositorySummary: z.string().describe('A detailed summary of the entire repository, its purpose, and technologies used.'),
+  files: z.array(FileDocumentationSchema).describe('A list of files and their generated documentation.'),
 });
 export type AnalyzeRepositoryOutput = z.infer<typeof AnalyzeRepositoryOutputSchema>;
+
 
 export async function analyzeRepository(input: AnalyzeRepositoryInput): Promise<AnalyzeRepositoryOutput> {
   return analyzeRepositoryFlow(input);
@@ -118,7 +126,7 @@ export async function analyzeRepository(input: AnalyzeRepositoryInput): Promise<
 const analyzeRepositoryPrompt = ai.definePrompt({
     name: 'analyzeRepositoryPrompt',
     input: { schema: z.object({ repositoryName: z.string(), files: z.array(z.object({ path: z.string(), content: z.string() })) }) },
-    output: { schema: AnalyzeRepositoryOutputSchema },
+    output: { schema: z.object({ repositorySummary: z.string() }) },
     prompt: `You are an expert software architect tasked with analyzing a GitHub repository.
     
     Repository Name: {{{repositoryName}}}
@@ -159,28 +167,40 @@ const analyzeRepositoryFlow = ai.defineFlow(
         if (filesToAnalyze.length === 0) {
             return {
                 repositorySummary: "Could not analyze the repository. It might be private, empty, or contain no analyzable text files. Please check the repository name and permissions. You may also need to set a GITHUB_TOKEN in your .env file.",
+                files: [],
             };
         }
 
-        const { output } = await analyzeRepositoryPrompt({
+        // Generate documentation for all files in parallel
+        const fileDocumentations = await Promise.all(filesToAnalyze.map(async (file) => {
+            const doc = await generateDocumentation({ code: file.content, filePath: file.path });
+            return {
+                filePath: file.path,
+                documentation: doc.documentation,
+            };
+        }));
+
+        const { output: summaryOutput } = await analyzeRepositoryPrompt({
             repositoryName,
             files: filesToAnalyze
         });
 
-        if (!output) {
-            throw new Error("The AI model did not return a valid analysis.");
+        if (!summaryOutput) {
+            throw new Error("The AI model did not return a valid analysis summary.");
         }
 
-        return output;
+        return {
+            repositorySummary: summaryOutput.repositorySummary,
+            files: fileDocumentations,
+        };
 
     } catch (e: any) {
         console.error(`Critical failure in analyzeRepositoryFlow for ${repositoryName}:`, e);
         // Pass a more descriptive error message to the frontend
         return {
             repositorySummary: `Failed to perform analysis. ${e.message}`,
+            files: [],
         };
     }
   }
 );
-
-    

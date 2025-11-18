@@ -1,4 +1,3 @@
-
 'use client'
 import { Button } from '@/components/ui/button';
 import { ArrowRight, Bot, Cpu, GitBranch, BookCopy, Zap, Search, FileCode2, Github } from 'lucide-react';

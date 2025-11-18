@@ -51,6 +51,7 @@ const getGithubRepositoriesFlow = ai.defineFlow(
 
       if (!Array.isArray(data)) {
         // The user might not exist or have other issues.
+        console.error(`GitHub API did not return an array for username: ${username}`);
         return [];
       }
       

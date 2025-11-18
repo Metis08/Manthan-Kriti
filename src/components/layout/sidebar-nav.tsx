@@ -41,18 +41,16 @@ export function SidebarNav() {
         <SidebarMenu>
           {links.map((link) => (
             <SidebarMenuItem key={link.href}>
-              <Link href={link.href} passHref>
+              <Link href={link.href} passHref legacyBehavior>
                 <SidebarMenuButton
-                  asChild
+                  as="a"
                   isActive={pathname.startsWith(link.href)}
                   tooltip={{
                     children: link.label,
                   }}
                 >
-                  <a>
-                    <link.icon />
-                    <span>{link.label}</span>
-                  </a>
+                  <link.icon />
+                  <span>{link.label}</span>
                 </SidebarMenuButton>
               </Link>
             </SidebarMenuItem>

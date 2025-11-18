@@ -1,4 +1,8 @@
+
+'use client';
+
 import { PageHeader } from "@/components/page-header";
+import { AddRepositoryModal } from "@/components/repositories/add-repository-modal";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -21,15 +25,38 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { repositories } from "@/lib/data";
+import { repositories as initialRepositories } from "@/lib/data";
+import type { Repository } from "@/lib/types";
+import { formatDistanceToNow } from "date-fns";
 import { GitFork, MoreHorizontal, PlusCircle, Star } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 
 export default function RepositoriesPage() {
+  const [repositories, setRepositories] = useState<Repository[]>(initialRepositories);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const handleAddRepository = (url: string) => {
+    const newRepo: Repository = {
+      id: (repositories.length + 1).toString(),
+      name: url.substring(url.lastIndexOf('/') + 1) || 'new-repo',
+      description: 'Newly added repository.',
+      language: 'TypeScript',
+      stars: 0,
+      lastCommit: formatDistanceToNow(new Date(), { addSuffix: true }),
+    };
+    setRepositories(prev => [newRepo, ...prev]);
+  };
+
   return (
     <div className="container mx-auto py-4">
+       <AddRepositoryModal
+        isOpen={isModalOpen}
+        onOpenChange={setIsModalOpen}
+        onAddRepository={handleAddRepository}
+      />
       <PageHeader title="Repositories">
-        <Button>
+        <Button onClick={() => setIsModalOpen(true)}>
           <PlusCircle />
           Add Repository
         </Button>

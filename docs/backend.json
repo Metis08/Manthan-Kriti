@@ -1,0 +1,282 @@
+{
+  "entities": {
+    "Repository": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Repository",
+      "type": "object",
+      "description": "Represents a GitHub repository being analyzed.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Repository entity."
+        },
+        "url": {
+          "type": "string",
+          "description": "The URL of the GitHub repository.",
+          "format": "uri"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the repository."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the repository."
+        },
+        "lastAnalyzed": {
+          "type": "string",
+          "description": "The date and time the repository was last analyzed.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "url",
+        "name"
+      ]
+    },
+    "CodeFile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CodeFile",
+      "type": "object",
+      "description": "Represents a code file within a repository.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the CodeFile entity."
+        },
+        "repositoryId": {
+          "type": "string",
+          "description": "Reference to Repository. (Relationship: Repository 1:N CodeFile)"
+        },
+        "filePath": {
+          "type": "string",
+          "description": "The path to the code file within the repository."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the code file."
+        },
+        "content": {
+          "type": "string",
+          "description": "The content of the code file."
+        }
+      },
+      "required": [
+        "id",
+        "repositoryId",
+        "filePath"
+      ]
+    },
+    "Documentation": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Documentation",
+      "type": "object",
+      "description": "Represents AI-generated documentation for a code file.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Documentation entity."
+        },
+        "codeFileId": {
+          "type": "string",
+          "description": "Reference to CodeFile. (Relationship: CodeFile 1:1 Documentation)"
+        },
+        "documentation": {
+          "type": "string",
+          "description": "The AI-generated documentation for the code file."
+        },
+        "explanation": {
+          "type": "string",
+          "description": "The AI-generated explanation for the code file."
+        }
+      },
+      "required": [
+        "id",
+        "codeFileId"
+      ]
+    },
+    "QuestionAnswer": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "QuestionAnswer",
+      "type": "object",
+      "description": "Represents a question and its answer related to the codebase.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the QuestionAnswer entity."
+        },
+        "question": {
+          "type": "string",
+          "description": "The question asked by the user."
+        },
+        "answer": {
+          "type": "string",
+          "description": "The answer to the question."
+        },
+        "codeFileId": {
+          "type": "string",
+          "description": "Reference to CodeFile. (Relationship: CodeFile 1:N QuestionAnswer)"
+        },
+        "creationDate": {
+          "type": "string",
+          "description": "The date and time the question was asked.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "question",
+        "answer"
+      ]
+    },
+    "UiProject": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UiProject",
+      "type": "object",
+      "description": "Represents a UI project request and its generated code.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UiProject entity."
+        },
+        "request": {
+          "type": "string",
+          "description": "The user's request for the UI project."
+        },
+        "generatedCode": {
+          "type": "string",
+          "description": "The generated code for the UI project."
+        },
+        "results": {
+          "type": "string",
+          "description": "The results of the UI project."
+        },
+        "creationDate": {
+          "type": "string",
+          "description": "The date and time the UI project was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "request"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "repositories/{repositoryId}",
+        "definition": {
+          "entityName": "Repository",
+          "schema": {
+            "$ref": "#/backend/entities/Repository"
+          },
+          "description": "Stores metadata about GitHub repositories. Includes the repository ID.",
+          "params": [
+            {
+              "name": "repositoryId",
+              "description": "The unique identifier of the repository."
+            }
+          ]
+        }
+      },
+      {
+        "path": "repositories/{repositoryId}/code_files/{codeFileId}",
+        "definition": {
+          "entityName": "CodeFile",
+          "schema": {
+            "$ref": "#/backend/entities/CodeFile"
+          },
+          "description": "Stores code files associated with a repository. Includes the repository ID and the file ID.",
+          "params": [
+            {
+              "name": "repositoryId",
+              "description": "The unique identifier of the repository."
+            },
+            {
+              "name": "codeFileId",
+              "description": "The unique identifier of the code file."
+            }
+          ]
+        }
+      },
+      {
+        "path": "repositories/{repositoryId}/code_files/{codeFileId}/documentations/{documentationId}",
+        "definition": {
+          "entityName": "Documentation",
+          "schema": {
+            "$ref": "#/backend/entities/Documentation"
+          },
+          "description": "Stores AI-generated documentation for code files. Includes the code file ID and the documentation ID.",
+          "params": [
+            {
+              "name": "repositoryId",
+              "description": "The unique identifier of the repository."
+            },
+            {
+              "name": "codeFileId",
+              "description": "The unique identifier of the code file."
+            },
+            {
+              "name": "documentationId",
+              "description": "The unique identifier of the documentation."
+            }
+          ]
+        }
+      },
+      {
+        "path": "repositories/{repositoryId}/code_files/{codeFileId}/question_answers/{questionAnswerId}",
+        "definition": {
+          "entityName": "QuestionAnswer",
+          "schema": {
+            "$ref": "#/backend/entities/QuestionAnswer"
+          },
+          "description": "Stores questions and answers related to code files. Includes the code file ID and the question/answer ID.",
+          "params": [
+            {
+              "name": "repositoryId",
+              "description": "The unique identifier of the repository."
+            },
+            {
+              "name": "codeFileId",
+              "description": "The unique identifier of the code file."
+            },
+            {
+              "name": "questionAnswerId",
+              "description": "The unique identifier of the question/answer."
+            }
+          ]
+        }
+      },
+      {
+        "path": "users/{userId}/ui_projects/{uiProjectId}",
+        "definition": {
+          "entityName": "UiProject",
+          "schema": {
+            "$ref": "#/backend/entities/UiProject"
+          },
+          "description": "Stores UI project requests and generated code for each user. The `userId` is used for path-based authorization.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "uiProjectId",
+              "description": "The unique identifier of the UI project."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to manage repositories, code files, documentation, Q&A, and UI projects related to a code analysis application. This design emphasizes authorization independence, clarity, and scalability.  Authorization independence is achieved by storing the user ID as part of the document or within a parent document relationship, removing the need for `get()` calls in security rules.\n\nThe `repositories` collection stores metadata about analyzed repositories. Code files are stored in a subcollection `code_files` under each repository.  Documentation and questions related to code files reside in subcollections (`documentations`, `question_answers`), ensuring a clear hierarchy and efficient querying.  UI projects are stored at the user level, since they represent the user's work.\n\n**Authorization Independence:** The design leverages path-based ownership for private data.  Since `UiProject` is private to the user, the path `users/{userId}/ui_projects/{uiProjectId}` guarantees only the authenticated user can access this data. Ownership of repositories could be managed with a membership map on the repository, if needed for shared access; for now, it's assumed that repositories are either globally accessible or user-specific (created by a specific user).\n\n**QAPs (Rules are not Filters):** The structure supports secure `list` operations.  For instance, listing code files for a repository is secured by the repository ID being part of the path (`repositories/{repositoryId}/code_files/{codeFileId}`). Listing user-owned UI projects under `/users/{userId}/ui_projects` allows rules to enforce that only the authenticated user can list their projects."
+  }
+}

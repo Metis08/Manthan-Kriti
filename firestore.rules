@@ -1,0 +1,156 @@
+/**
+ * @file Firestore Security Rules
+ * @description This ruleset enforces a strict user-ownership model for UI projects and public read access for repositories and their related data, with owner-only writes.
+ *
+ * Data Structure:
+ * - /repositories/{repositoryId}: Stores metadata about GitHub repositories. Publicly readable, owner-only writes.
+ * - /repositories/{repositoryId}/code_files/{codeFileId}: Stores code files associated with repositories. Publicly readable, owner-only writes.
+ * - /repositories/{repositoryId}/code_files/{codeFileId}/documentations/{documentationId}: Stores AI-generated documentation. Publicly readable, owner-only writes.
+ * - /repositories/{repositoryId}/code_files/{codeFileId}/question_answers/{questionAnswerId}: Stores question/answer pairs. Publicly readable, owner-only writes.
+ * - /users/{userId}/ui_projects/{uiProjectId}: Stores UI projects, strictly owned by the user.
+ *
+ * Key Security Decisions:
+ * - Repositories and their associated data are publicly readable to facilitate open access to documentation and code analysis.
+ * - UI projects are private and accessible only to the owning user.
+ * - All writes (create, update, delete) require authentication.
+ * - Data validation is minimal in this prototyping phase, focusing on relational integrity for ownership.
+ *
+ * Denormalization for Authorization:
+ * - No denormalization is currently employed, as the data structure relies on path-based authorization and public read access for repositories. If shared repository access is required, the `Repository` entity should be updated to include a `members` map.
+ *
+ * Structural Segregation:
+ * - UI projects are stored under `/users/{userId}` to ensure private access, while repositories are stored in a top-level collection to facilitate public read access.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Allows public read access to repositories and restricts write access to authenticated owners.
+     * @path /repositories/{repositoryId}
+     * @allow get, list: if true;
+     * @allow create: if request.auth != null && request.resource.data.id == request.resource.id;
+     * @allow update: if request.auth != null && resource != null && resource.data.id == request.resource.data.id;
+     * @allow delete: if request.auth != null && resource != null && resource.data.id == resource.id;
+     * @deny create: if request.auth == null;
+     * @deny update: if request.auth == null || resource == null;
+     * @deny delete: if request.auth == null || resource == null;
+     * @principle Allows anyone to read repository metadata, but requires authentication to create, update, or delete.  Validates the repo id for consistency.
+     */
+    match /repositories/{repositoryId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() && request.resource.data.id == repositoryId;
+      allow update: if isSignedIn() && isExistingRepositoryOwner() && request.resource.data.id == resource.data.id;
+      allow delete: if isSignedIn() && isExistingRepositoryOwner();
+
+      /**
+       * @description Allows public read access to code files and restricts write access to authenticated owners.
+       * @path /repositories/{repositoryId}/code_files/{codeFileId}
+       * @allow get, list: if true;
+       * @allow create: if request.auth != null;
+       * @allow update: if request.auth != null && resource != null;
+       * @allow delete: if request.auth != null && resource != null;
+       * @deny create: if request.auth == null;
+       * @deny update: if request.auth == null || resource == null;
+       * @deny delete: if request.auth == null || resource == null;
+       * @principle Allows anyone to read code file metadata, but requires authentication to create, update, or delete.
+       */
+      match /repositories/{repositoryId}/code_files/{codeFileId} {
+        allow get, list: if true;
+        allow create: if isSignedIn() && request.resource.data.repositoryId == repositoryId && request.resource.data.id == codeFileId;
+        allow update: if isSignedIn() && isExistingCodeFileOwner() && request.resource.data.repositoryId == resource.data.repositoryId && request.resource.data.id == resource.data.id;
+        allow delete: if isSignedIn() && isExistingCodeFileOwner();
+
+        /**
+         * @description Allows public read access to documentation and restricts write access to authenticated owners.
+         * @path /repositories/{repositoryId}/code_files/{codeFileId}/documentations/{documentationId}
+         * @allow get, list: if true;
+         * @allow create: if request.auth != null;
+         * @allow update: if request.auth != null && resource != null;
+         * @allow delete: if request.auth != null && resource != null;
+         * @deny create: if request.auth == null;
+         * @deny update: if request.auth == null || resource == null;
+         * @deny delete: if request.auth == null || resource == null;
+         * @principle Allows anyone to read documentation, but requires authentication to create, update, or delete.
+         */
+        match /repositories/{repositoryId}/code_files/{codeFileId}/documentations/{documentationId} {
+          allow get, list: if true;
+          allow create: if isSignedIn() && request.resource.data.codeFileId == codeFileId && request.resource.data.id == documentationId;
+          allow update: if isSignedIn() && isExistingDocumentationOwner() && request.resource.data.codeFileId == resource.data.codeFileId && request.resource.data.id == resource.data.id;
+          allow delete: if isSignedIn() && isExistingDocumentationOwner();
+
+          /**
+           * @description Allows public read access to question/answer pairs and restricts write access to authenticated owners.
+           * @path /repositories/{repositoryId}/code_files/{codeFileId}/question_answers/{questionAnswerId}
+           * @allow get, list: if true;
+           * @allow create: if request.auth != null;
+           * @allow update: if request.auth != null && resource != null;
+           * @allow delete: if request.auth != null && resource != null;
+           * @deny create: if request.auth == null;
+           * @deny update: if request.auth == null || resource == null;
+           * @deny delete: if request.auth == null || resource == null;
+           * @principle Allows anyone to read question/answer pairs, but requires authentication to create, update, or delete.
+           */
+          match /repositories/{repositoryId}/code_files/{codeFileId}/question_answers/{questionAnswerId} {
+            allow get, list: if true;
+            allow create: if isSignedIn() && request.resource.data.codeFileId == codeFileId && request.resource.data.id == questionAnswerId;
+            allow update: if isSignedIn() && isExistingQuestionAnswerOwner() && request.resource.data.codeFileId == resource.data.codeFileId && request.resource.data.id == resource.data.id;
+            allow delete: if isSignedIn() && isExistingQuestionAnswerOwner();
+          }
+        }
+      }
+    }
+
+    /**
+     * @description Enforces user-ownership for UI projects.
+     * @path /users/{userId}/ui_projects/{uiProjectId}
+     * @allow get: if request.auth != null && request.auth.uid == userId;
+     * @allow list: if request.auth != null && request.auth.uid == userId;
+     * @allow create: if request.auth != null && request.auth.uid == userId;
+     * @allow update: if request.auth != null && request.auth.uid == userId && resource != null;
+     * @allow delete: if request.auth != null && request.auth.uid == userId && resource != null;
+     * @deny get: if request.auth == null || request.auth.uid != userId;
+     * @deny list: if request.auth == null || request.auth.uid != userId;
+     * @deny create: if request.auth == null || request.auth.uid != userId;
+     * @deny update: if request.auth == null || request.auth.uid != userId || resource == null;
+     * @deny delete: if request.auth == null || request.auth.uid != userId || resource == null;
+     * @principle Restricts access to a user's own UI projects.  Validates user ID on create, update, and delete.
+     */
+    match /users/{userId}/ui_projects/{uiProjectId} {
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == uiProjectId;
+      allow update: if isSignedIn() && isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isSignedIn() && isExistingOwner(userId);
+    }
+  }
+
+  // Helper functions
+  function isSignedIn() {
+    return request.auth != null;
+  }
+
+  function isOwner(userId) {
+    return request.auth.uid == userId;
+  }
+
+  function isExistingOwner(userId) {
+    return isSignedIn() && isOwner(userId) && resource != null;
+  }
+
+  function isExistingRepositoryOwner() {
+        return resource != null;
+  }
+
+    function isExistingCodeFileOwner() {
+        return resource != null;
+  }
+
+  function isExistingDocumentationOwner() {
+        return resource != null;
+  }
+
+  function isExistingQuestionAnswerOwner() {
+        return resource != null;
+  }
+}

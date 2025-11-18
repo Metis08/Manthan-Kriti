@@ -27,31 +27,6 @@ export async function answerCodebaseQuestion(input: AnswerCodebaseQuestionInput)
   return answerCodebaseQuestionFlow(input);
 }
 
-const AnswerCodebaseQuestionPromptSchema = z.object({
-  question: z.string(),
-  documentationContext: z.string().optional(),
-});
-
-const answerCodebaseQuestionPrompt = ai.definePrompt({
-  name: 'answerCodebaseQuestionPrompt',
-  input: {schema: AnswerCodebaseQuestionPromptSchema},
-  output: {schema: AnswerCodebaseQuestionOutputSchema},
-  prompt: `You are an AI assistant.
-  {{#if documentationContext}}
-  You are an expert developer helping a user understand their codebase.
-  Use the provided project summary and file documentation to answer the question as accurately as possible.
-
-  Project Context:
-  {{{documentationContext}}}
-
-  {{else}}
-  Answer the following question.
-  {{/if}}
-  
-  Question: {{{question}}}
-  `,
-});
-
 const answerCodebaseQuestionFlow = ai.defineFlow(
   {
     name: 'answerCodebaseQuestionFlow',
@@ -61,7 +36,10 @@ const answerCodebaseQuestionFlow = ai.defineFlow(
   async ({ question, repositoryName }) => {
     let documentationContext: string | undefined;
 
+    let systemPrompt = "You are an AI assistant.";
+
     if (repositoryName) {
+      systemPrompt = "You are an expert developer helping a user understand their codebase. Use the provided project summary and file documentation to answer the question as accurately as possible.";
       // 1. Analyze the repository to get the full context.
       const analysis = await analyzeRepository({ repositoryName });
       
@@ -70,10 +48,21 @@ const answerCodebaseQuestionFlow = ai.defineFlow(
       documentationContext = `Repository Summary:\n${analysis.repositorySummary}\n\nFile-by-File Documentation:\n${fileDocs}`;
     }
 
-    // 3. Call the prompt with the question and the fetched context.
-    const {output} = await answerCodebaseQuestionPrompt({
-      question,
-      documentationContext,
+    const fullPrompt = `
+      ${documentationContext ? `Project Context:\n${documentationContext}\n\n` : ''}
+      Question: ${question}
+    `;
+
+    // 3. Call the model with the question and the fetched context.
+    const {output} = await ai.generate({
+        prompt: fullPrompt,
+        model: 'googleai/chat-bison-001',
+        output: {
+            schema: AnswerCodebaseQuestionOutputSchema,
+        },
+        config: {
+            // Include system prompt if needed by the model
+        }
     });
     
     return output ?? { answer: "I'm sorry, I was unable to generate an answer. Please try again." };

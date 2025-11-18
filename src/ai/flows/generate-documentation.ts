@@ -25,28 +25,30 @@ export async function generateDocumentation(input: GenerateDocumentationInput): 
   return generateDocumentationFlow(input);
 }
 
-const prompt = ai.definePrompt({
-  name: 'generateDocumentationPrompt',
-  input: {schema: GenerateDocumentationInputSchema},
-  output: {schema: GenerateDocumentationOutputSchema},
-  prompt: `You are an expert software developer tasked with generating documentation for code files.
-
-  Generate clear and concise documentation for the following code file. Include a high-level overview,
-  explanations of key functions and classes, and any relevant usage examples.
-
-  File Path: {{{filePath}}}
-  Code: {{{code}}}
-  `,
-});
-
 const generateDocumentationFlow = ai.defineFlow(
   {
     name: 'generateDocumentationFlow',
     inputSchema: GenerateDocumentationInputSchema,
     outputSchema: GenerateDocumentationOutputSchema,
   },
-  async input => {
-    const {output} = await prompt(input);
+  async ({ code, filePath }) => {
+    const prompt = `You are an expert software developer tasked with generating documentation for code files.
+
+Generate clear and concise documentation for the following code file. Include a high-level overview,
+explanations of key functions and classes, and any relevant usage examples.
+
+File Path: ${filePath}
+Code: ${code}
+`;
+
+    const { output } = await ai.generate({
+        prompt: prompt,
+        model: 'googleai/chat-bison-001',
+        output: {
+            schema: GenerateDocumentationOutputSchema,
+        }
+    });
+
     return output ?? { documentation: 'Could not generate documentation for this file.' };
   }
 );

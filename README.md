@@ -51,7 +51,7 @@ Code Insights is a modern web application built with Next.js, designed to help d
 
 Navigating large and unfamiliar codebases is a significant challenge for developers. It can take hours or even days to understand the project's architecture, dependencies, and core logic. Existing tools often provide fragmented information, and manual documentation is frequently outdated or missing. This project aims to solve this problem by leveraging AI to provide a centralized, intelligent, and automated solution for code comprehension.
 
-### **1'3. Objectives**
+### **1.3. Objectives**
 
 -   To develop a platform that can connect to and analyze public GitHub repositories.
 -   To use generative AI (Google's Gemini model via Genkit) to automatically generate high-level summaries and detailed file-by-file documentation.

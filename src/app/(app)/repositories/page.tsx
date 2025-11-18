@@ -39,16 +39,14 @@ const REPO_SESSION_KEY = 'github_repositories';
 export default function RepositoriesPage() {
   const [repositories, setRepositories] = useState<Repository[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true); // Start as true to show loading on initial render
   const { toast } = useToast();
   const searchParams = useSearchParams();
 
   const handleAddRepositoryByUrl = (url: string) => {
     // This is a placeholder for the "add by URL" functionality.
-    // In a real app, you would parse the URL, fetch the repo data, and add it.
     console.log("Adding repository by URL:", url);
 
-    // Simulate adding a repository to the list
     const urlParts = url.replace('https://github.com/', '').split('/');
     const name = urlParts.slice(0, 2).join('/');
     const newRepo: Repository = {
@@ -111,6 +109,7 @@ export default function RepositoriesPage() {
         if (storedRepos) {
           setRepositories(JSON.parse(storedRepos));
         }
+        setIsLoading(false); // Stop loading if we're just loading from session
     }
   }, [searchParams, toast]);
 

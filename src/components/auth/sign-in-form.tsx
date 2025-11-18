@@ -7,33 +7,25 @@ import { useFirebase } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { FirebaseError } from 'firebase/app';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 
 export function SignInForm({ onSwitchToSignUp }: { onSwitchToSignUp: (email: string) => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const { auth } = useFirebase();
   const { toast } = useToast();
-
-  useEffect(() => {
-    if (error) {
-      toast({
-        variant: 'destructive',
-        title: 'Authentication Failed',
-        description: error,
-      });
-      setError(null); // Reset error after showing toast
-    }
-  }, [error, toast]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!auth) return;
 
     if (!email || !password) {
-      setError('Please enter both email and password.');
+      toast({
+          variant: 'destructive',
+          title: 'Authentication Failed',
+          description: 'Please enter both email and password.',
+      });
       return;
     }
 
@@ -41,7 +33,7 @@ export function SignInForm({ onSwitchToSignUp }: { onSwitchToSignUp: (email: str
 
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      // Let onAuthStateChanged handle the redirect.
+      // On success, the onAuthStateChanged listener will handle the redirect.
     } catch (e: any) {
       let errorMessage = 'An unexpected error occurred.';
       if (e instanceof FirebaseError) {
@@ -49,6 +41,7 @@ export function SignInForm({ onSwitchToSignUp }: { onSwitchToSignUp: (email: str
           case 'auth/user-not-found':
           case 'auth/invalid-credential':
             errorMessage = 'No account found with this email. Please sign up.';
+            // Switch to the sign-up form and pre-fill the email
             onSwitchToSignUp(email);
             break;
           case 'auth/wrong-password':
@@ -61,7 +54,11 @@ export function SignInForm({ onSwitchToSignUp }: { onSwitchToSignUp: (email: str
             errorMessage = 'Failed to sign in. Please try again.';
         }
       }
-      setError(errorMessage);
+      toast({
+          variant: 'destructive',
+          title: 'Authentication Failed',
+          description: errorMessage,
+      });
     } finally {
       setLoading(false);
     }

@@ -70,7 +70,6 @@ const howItWorksSteps = [
 export default function Home() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [isRepoModalOpen, setIsRepoModalOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
   const handleConnectGithub = (username: string) => {
@@ -88,7 +87,7 @@ export default function Home() {
         isOpen={isRepoModalOpen}
         onOpenChange={setIsRepoModalOpen}
         onAddRepository={handleConnectGithub}
-        isLoading={isLoading}
+        isLoading={false} // Loading state will be handled on the repositories page
       />
       <div className="flex flex-col min-h-screen bg-background">
         <main className="flex-1">

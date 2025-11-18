@@ -39,7 +39,7 @@ export function SignUpForm({ initialEmail = '' }: { initialEmail?: string }) {
 
         try {
             await createUserWithEmailAndPassword(auth, email, password);
-            // On success, onAuthStateChanged listener will handle the redirect.
+            // On success, onAuthStateChanged listener in the provider will handle the redirect.
         } catch (e: any) {
             let errorMessage = "An unexpected error occurred.";
             if (e instanceof FirebaseError) {

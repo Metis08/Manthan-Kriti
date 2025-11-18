@@ -81,8 +81,8 @@ const analyzeRepositoryFlow = ai.defineFlow(
     for (const file of filesToAnalyze) {
         const doc = await generateDocumentation({ code: file.code, filePath: file.filePath });
         fileDocumentations.push(doc);
-        // Optional: add a small delay between requests if still hitting limits
-        // await new Promise(resolve => setTimeout(resolve, 1000));
+        // Add a small delay between requests to avoid hitting rate limits or overloading the model.
+        await new Promise(resolve => setTimeout(resolve, 1000));
     }
 
     // 3. Combine summaries and generate a repository-level summary.

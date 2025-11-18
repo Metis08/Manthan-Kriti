@@ -22,7 +22,7 @@ const GITHUB_API_BASE_URL = 'https://api.github.com';
 // Helper function to recursively fetch file paths from a GitHub repository
 async function getFilePaths(repoName: string, path: string = ''): Promise<string[]> {
     const url = `${GITHUB_API_BASE_URL}/repos/${repoName}/contents/${path}`;
-    const response = await fetch(url, { headers: getGitHubHeaders() });
+    const response = await fetch(url, { headers: await getGitHubHeaders() });
 
     if (!response.ok) {
         console.error(`Failed to fetch contents for ${repoName} at path ${path}. Status: ${response.status} ${response.statusText}`);
@@ -58,7 +58,7 @@ async function getFilePaths(repoName: string, path: string = ''): Promise<string
 // Fetches the content of a single file from GitHub
 async function getFileContent(repoName: string, filePath: string): Promise<string | null> {
     const url = `${GITHUB_API_BASE_URL}/repos/${repoName}/contents/${filePath}`;
-    const response = await fetch(url, { headers: getGitHubHeaders() });
+    const response = await fetch(url, { headers: await getGitHubHeaders() });
 
     if (!response.ok) {
         console.error(`Failed to fetch content for ${filePath}. Status: ${response.status} ${response.statusText}`);

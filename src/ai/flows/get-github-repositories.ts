@@ -43,7 +43,7 @@ const getGithubRepositoriesFlow = ai.defineFlow(
   async ({ username }) => {
     try {
       const response = await fetch(`https://api.github.com/users/${username}/repos`, {
-        headers: getGitHubHeaders(),
+        headers: await getGitHubHeaders(),
       });
       
       if (!response.ok) {

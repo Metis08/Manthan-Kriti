@@ -13,7 +13,6 @@ export function SignUpForm({ initialEmail = '' }: { initialEmail?: string }) {
     const [email, setEmail] = useState(initialEmail);
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
     const { auth } = useFirebase();
     const { toast } = useToast();
 
@@ -22,54 +21,51 @@ export function SignUpForm({ initialEmail = '' }: { initialEmail?: string }) {
             setEmail(initialEmail);
         }
     }, [initialEmail]);
-
-    useEffect(() => {
-        if (error) {
-            toast({
-                variant: 'destructive',
-                title: 'Sign Up Failed',
-                description: error,
-            });
-            setError(null);
-        }
-    }, [error, toast]);
     
-    const handleSubmit = async (e: React.FormEvent) => {
+    const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (!auth) return;
 
         if (!email || !password) {
-            setError('Please enter both email and password.');
+            toast({
+                variant: 'destructive',
+                title: 'Sign Up Failed',
+                description: 'Please enter both email and password.',
+            });
             return;
         }
 
         setLoading(true);
-        setError(null);
 
-        try {
-            await createUserWithEmailAndPassword(auth, email, password);
-            // Let onAuthStateChanged handle the redirect.
-        } catch (e: any) {
-            let errorMessage = "An unexpected error occurred.";
-            if (e instanceof FirebaseError) {
-              switch (e.code) {
-                case 'auth/email-already-in-use':
-                  errorMessage = 'This email is already in use. Please try signing in instead.';
-                  break;
-                case 'auth/weak-password':
-                  errorMessage = 'The password is too weak. It must be at least 6 characters long.';
-                  break;
-                case 'auth/invalid-email':
-                  errorMessage = 'Please enter a valid email address.';
-                  break;
-                default:
-                  errorMessage = 'Failed to create an account. Please try again.';
-              }
-            }
-            setError(errorMessage);
-        } finally {
-            setLoading(false);
-        }
+        // Initiate sign-up without awaiting. The onAuthStateChanged listener
+        // will handle the successful authentication and redirect.
+        createUserWithEmailAndPassword(auth, email, password)
+            .catch((e: any) => {
+                let errorMessage = "An unexpected error occurred.";
+                if (e instanceof FirebaseError) {
+                  switch (e.code) {
+                    case 'auth/email-already-in-use':
+                      errorMessage = 'This email is already in use. Please try signing in instead.';
+                      break;
+                    case 'auth/weak-password':
+                      errorMessage = 'The password is too weak. It must be at least 6 characters long.';
+                      break;
+                    case 'auth/invalid-email':
+                      errorMessage = 'Please enter a valid email address.';
+                      break;
+                    default:
+                      errorMessage = 'Failed to create an account. Please try again.';
+                  }
+                }
+                toast({
+                    variant: 'destructive',
+                    title: 'Sign Up Failed',
+                    description: errorMessage,
+                });
+            })
+            .finally(() => {
+                setLoading(false);
+            });
     };
 
   return (

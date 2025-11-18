@@ -22,8 +22,6 @@ export default function AnalysisPage() {
   }, [params.repo]);
 
   useEffect(() => {
-    if (!repositoryName) return;
-
     const performAnalysis = async () => {
       setIsLoading(true);
       setError(null);
@@ -38,7 +36,12 @@ export default function AnalysisPage() {
       }
     };
 
-    performAnalysis();
+    if (repositoryName) {
+      performAnalysis();
+    } else {
+      // If there's no repository name, stop loading and show an empty state.
+      setIsLoading(false);
+    }
   }, [repositoryName]);
 
   const renderLoadingState = () => (
@@ -81,9 +84,26 @@ export default function AnalysisPage() {
     </div>
   );
 
+  const renderEmptyState = () => (
+    <Card>
+      <CardHeader>
+        <CardTitle>No Repository Selected</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <p className="text-muted-foreground">
+          Please select a repository from the{' '}
+          <a href="/repositories" className="text-primary underline">
+            Repositories
+          </a>{' '}
+          page to start an analysis.
+        </p>
+      </CardContent>
+    </Card>
+  );
+
   return (
     <div className="container mx-auto py-4">
-      <PageHeader title={isLoading ? 'Analyzing...' : `Analysis for ${repositoryName}`} />
+      <PageHeader title={isLoading ? 'Analyzing...' : repositoryName ? `Analysis for ${repositoryName}` : 'Analysis'} />
       
       {isLoading ? (
         renderLoadingState()
@@ -96,7 +116,7 @@ export default function AnalysisPage() {
                 <p className="text-destructive-foreground">{error}</p>
             </CardContent>
         </Card>
-      ) : analysisResult && (
+      ) : analysisResult && repositoryName ? (
         <div className="grid gap-6">
           <Card>
             <CardHeader>
@@ -143,6 +163,8 @@ export default function AnalysisPage() {
             </CardContent>
           </Card>
         </div>
+      ) : (
+        renderEmptyState()
       )}
     </div>
   );

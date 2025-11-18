@@ -32,9 +32,9 @@ export default function AnalysisPage() {
     try {
       const result = await analyzeRepository({ repositoryName });
       setAnalysisResult(result);
-    } catch (e) {
+    } catch (e: any) {
       console.error("Analysis failed:", e);
-      setError("Failed to analyze the repository. Please try again.");
+      setError(e.message || "Failed to analyze the repository. Please try again.");
     } finally {
       setIsLoading(false);
     }

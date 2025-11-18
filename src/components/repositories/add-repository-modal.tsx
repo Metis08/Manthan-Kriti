@@ -25,7 +25,7 @@ import { Button } from '@/components/ui/button';
 import { Github } from 'lucide-react';
 
 const formSchema = z.object({
-  url: z.string().url({ message: 'Please enter a valid GitHub repository URL.' }),
+  username: z.string().min(1, { message: 'Please enter a GitHub username.' }),
 });
 
 type AddRepositoryFormValues = z.infer<typeof formSchema>;
@@ -33,7 +33,7 @@ type AddRepositoryFormValues = z.infer<typeof formSchema>;
 interface AddRepositoryModalProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onAddRepository: (url: string) => void;
+  onAddRepository: (username: string) => void;
 }
 
 export function AddRepositoryModal({
@@ -44,12 +44,12 @@ export function AddRepositoryModal({
   const form = useForm<AddRepositoryFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      url: '',
+      username: '',
     },
   });
 
   const onSubmit = (data: AddRepositoryFormValues) => {
-    onAddRepository(data.url);
+    onAddRepository(data.username);
     form.reset();
     onOpenChange(false);
   };
@@ -61,22 +61,22 @@ export function AddRepositoryModal({
           <form onSubmit={form.handleSubmit(onSubmit)}>
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <Github /> Connect GitHub Repository
+                <Github /> Connect GitHub Account
               </DialogTitle>
               <DialogDescription>
-                Enter the URL of the public GitHub repository you want to analyze.
+                Enter your GitHub username to import your repositories.
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 py-4">
               <FormField
                 control={form.control}
-                name="url"
+                name="username"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Repository URL</FormLabel>
+                    <FormLabel>GitHub Username</FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="https://github.com/username/repository"
+                        placeholder="e.g., 'vercel'"
                         {...field}
                       />
                     </FormControl>

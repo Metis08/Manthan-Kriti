@@ -11,7 +11,6 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { getGitHubHeaders } from '@/ai/github-utils';
-import { generateDocumentation } from './generate-documentation';
 
 const GITHUB_API_BASE_URL = 'https://api.github.com';
 
@@ -162,12 +161,11 @@ export type AnalyzeRepositoryInput = z.infer<typeof AnalyzeRepositoryInputSchema
 
 const FileDocumentationSchema = z.object({
     filePath: z.string(),
-    documentation: z.string(),
 });
 
 const AnalyzeRepositoryOutputSchema = z.object({
   repositorySummary: z.string().describe('A summary of the entire repository, its purpose, and technologies used.'),
-  files: z.array(FileDocumentationSchema).describe('A list of files and their generated documentation.'),
+  files: z.array(FileDocumentationSchema).describe('A list of files found in the repository.'),
 });
 export type AnalyzeRepositoryOutput = z.infer<typeof AnalyzeRepositoryOutputSchema>;
 
@@ -193,13 +191,8 @@ const analyzeRepositoryFlow = ai.defineFlow(
             };
         }
 
-        // Generate documentation for all files in parallel
-        const fileDocumentations = await Promise.all(filesToAnalyze.map(async (file) => {
-            const doc = await generateDocumentation({ code: file.content, filePath: file.path });
-            return {
-                filePath: file.path,
-                documentation: doc.documentation,
-            };
+        const filePaths = filesToAnalyze.map(file => ({
+            filePath: file.path,
         }));
         
         // Generate summary programmatically
@@ -207,7 +200,7 @@ const analyzeRepositoryFlow = ai.defineFlow(
 
         return {
             repositorySummary: summary,
-            files: fileDocumentations,
+            files: filePaths,
         };
 
     } catch (e: any) {

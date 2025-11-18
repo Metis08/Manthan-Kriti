@@ -9,7 +9,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { qAndA } from "@/lib/data";
 import { Bot, Loader2, Sparkles, User } from "lucide-react";
 import { useEffect, useState } from "react";
-import { answerCodebaseQuestion, AnswerCodebaseQuestionOutput } from "@/ai/flows/answer-codebase-questions";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Repository } from "@/lib/types";
 
@@ -18,7 +17,7 @@ const REPO_SESSION_KEY = 'github_repositories';
 export default function QandAPage() {
   const [question, setQuestion] = useState('');
   const [lastQuestion, setLastQuestion] = useState('');
-  const [answer, setAnswer] = useState<AnswerCodebaseQuestionOutput | null>(null);
+  const [answer, setAnswer] = useState<{ answer: string } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedRepo, setSelectedRepo] = useState<string | null>(null);
@@ -46,11 +45,8 @@ export default function QandAPage() {
     setLastQuestion(question);
 
     try {
-      const result = await answerCodebaseQuestion({
-        question,
-        repositoryName: selectedRepo,
-      });
-      setAnswer(result);
+      // Since the AI flow is removed, we show a message indicating the feature is unavailable.
+      setError("The Q&A feature is temporarily unavailable as the AI connection is being reconfigured. Please check back later.");
     } catch (e) {
       console.error("Failed to get answer:", e);
       setError("Sorry, I couldn't get an answer for that. Please try again.");
@@ -92,12 +88,12 @@ export default function QandAPage() {
                 {isLoading ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Asking AI...
+                    Asking...
                   </>
                 ) : (
                   <>
                     <Sparkles className="mr-2 h-4 w-4" />
-                    Ask AI
+                    Ask
                   </>
                 )}
               </Button>

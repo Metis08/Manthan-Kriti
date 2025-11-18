@@ -43,7 +43,9 @@ const getGithubRepositoriesFlow = ai.defineFlow(
     try {
       const response = await fetch(`https://api.github.com/users/${username}/repos`);
       if (!response.ok) {
-        throw new Error(`GitHub API responded with status ${response.status}`);
+        // Log the error on the server but return an empty array to the client
+        console.error(`GitHub API responded with status ${response.status} for username: ${username}`);
+        return [];
       }
       const data = await response.json();
 
@@ -64,8 +66,8 @@ const getGithubRepositoriesFlow = ai.defineFlow(
       return repositories;
     } catch (error) {
       console.error("Error fetching from GitHub API:", error);
-      // In a real app, you might want to handle this more gracefully.
-      throw new Error('Failed to fetch repositories from GitHub.');
+      // In case of a network error or other exception, return an empty array.
+      return [];
     }
   }
 );

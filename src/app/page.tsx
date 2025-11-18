@@ -107,10 +107,10 @@ export default function Home() {
                 Powerful AI tools that transform how you understand, document, and work with code.
                 </p>
             </div>
-            <div className="mx-auto grid max-w-5xl items-start gap-8 sm:grid-cols-2 md:gap-12 lg:grid-cols-3">
+            <div className="mx-auto grid max-w-5xl items-center justify-center gap-8 sm:grid-cols-2 md:gap-12 lg:grid-cols-3">
               {features.map((feature, index) => (
-                <div key={index} className="grid gap-2">
-                    <div className="flex items-center gap-3">
+                <div key={index} className="grid gap-2 text-center items-center justify-center">
+                    <div className="flex items-center gap-3 justify-center">
                         <div className="bg-primary/10 text-primary p-2 rounded-full">
                             <feature.icon className="h-6 w-6" />
                         </div>
@@ -140,7 +140,7 @@ export default function Home() {
                 </p>
                 </div>
             </div>
-            <div className="mx-auto grid max-w-4xl gap-8 py-12 md:grid-cols-2 md:gap-12 relative">
+            <div className="mx-auto grid max-w-4xl gap-8 py-12 md:grid-cols-2 md:gap-12 relative items-center">
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
                     <Image src="https://picsum.photos/seed/rocket/400/400" alt="How it works" width={400} height={400} className="rounded-full opacity-10" data-ai-hint="abstract illustration" />
                 </div>

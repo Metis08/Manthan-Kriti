@@ -9,7 +9,6 @@ import { useState } from 'react';
 import { AddRepositoryModal } from '@/components/repositories/add-repository-modal';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
-import { getGithubRepositories } from '@/ai/flows/get-github-repositories';
 
 
 const features = [
@@ -75,25 +74,13 @@ export default function Home() {
   const router = useRouter();
   const { toast } = useToast();
 
-  const handleConnectGithub = async (username: string) => {
+  const handleConnectGithub = (username: string) => {
     setIsLoading(true);
-    try {
-      // We are not setting the state here, just fetching to ensure the username is valid
-      // and then redirecting. The repositories page will be responsible for fetching.
-      // A more advanced implementation might pass the repositories as props or use a global state.
-      await getGithubRepositories({ username });
-      router.push(`/repositories?username=${username}`);
-    } catch (error) {
-      console.error("Failed to fetch repositories:", error);
-      toast({
-        variant: "destructive",
-        title: "Error fetching repositories",
-        description: "Could not fetch repositories for the given username. Please check the username and try again.",
-      });
-    } finally {
-      setIsLoading(false);
-      setIsRepoModalOpen(false);
-    }
+    // Don't await the fetch here. Redirect immediately.
+    // The repositories page will handle the fetching and loading state.
+    router.push(`/repositories?username=${username}`);
+    setIsRepoModalOpen(false);
+    setIsLoading(false);
   };
 
 

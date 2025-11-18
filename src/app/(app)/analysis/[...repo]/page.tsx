@@ -1,13 +1,11 @@
 
 'use client';
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import { analyzeRepository, AnalyzeRepositoryOutput } from '@/ai/flows/analyze-repository';
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { MermaidDiagram } from '@/components/mermaid-diagram';
 
 export default function AnalysisPage() {
   const params = useParams();
@@ -21,29 +19,32 @@ export default function AnalysisPage() {
     return decodeURIComponent(repoPath);
   }, [params.repo]);
 
-  const performAnalysis = useCallback(async () => {
-    if (!repositoryName) {
-      setIsLoading(false);
-      return;
-    }
-    
-    setIsLoading(true);
-    setError(null);
-    setAnalysisResult(null);
-    try {
-      const result = await analyzeRepository({ repositoryName });
-      setAnalysisResult(result);
-    } catch (e: any) {
-      console.error("Analysis failed:", e);
-      setError(e.message || "Failed to analyze the repository. Please try again.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [repositoryName]);
-
   useEffect(() => {
+    async function performAnalysis() {
+      if (!repositoryName) {
+        setIsLoading(false);
+        return;
+      }
+      
+      setIsLoading(true);
+      setError(null);
+      setAnalysisResult(null);
+      try {
+        const result = await analyzeRepository({ repositoryName });
+        setAnalysisResult(result);
+        if (result.repositorySummary.startsWith('Failed to perform analysis')) {
+            setError(result.repositorySummary);
+        }
+      } catch (e: any) {
+        console.error("Analysis failed:", e);
+        setError(e.message || "Failed to analyze the repository. Please try again.");
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
     performAnalysis();
-  }, [performAnalysis]);
+  }, [repositoryName]);
 
   const renderLoadingState = () => (
     <div className="space-y-6">
@@ -56,30 +57,6 @@ export default function AnalysisPage() {
                 <Skeleton className="h-4 w-full" />
                 <Skeleton className="h-4 w-full" />
                 <Skeleton className="h-4 w-5/6" />
-            </CardContent>
-        </Card>
-        <Card>
-            <CardHeader>
-                <Skeleton className="h-8 w-1/2" />
-                 <Skeleton className="h-4 w-1/3" />
-            </CardHeader>
-            <CardContent>
-                <Skeleton className="h-64 w-full" />
-            </CardContent>
-        </Card>
-        <Card>
-            <CardHeader>
-                <Skeleton className="h-8 w-1/2" />
-            </CardHeader>
-            <CardContent className="space-y-4">
-                <div className="space-y-2">
-                    <Skeleton className="h-10 w-full" />
-                    <Skeleton className="h-20 w-full" />
-                </div>
-                <div className="space-y-2">
-                    <Skeleton className="h-10 w-full" />
-                    <Skeleton className="h-20 w-full" />
-                </div>
             </CardContent>
         </Card>
     </div>
@@ -128,39 +105,6 @@ export default function AnalysisPage() {
               <p className="text-muted-foreground leading-relaxed whitespace-pre-wrap">
                 {analysisResult.repositorySummary}
               </p>
-            </CardContent>
-          </Card>
-
-          {analysisResult.architectureDiagram && (
-             <Card>
-                <CardHeader>
-                    <CardTitle>Architecture Diagram</CardTitle>
-                    <CardDescription>A visual representation of the project's components and flow.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <MermaidDiagram chart={analysisResult.architectureDiagram} />
-                </CardContent>
-             </Card>
-          )}
-
-          <Card>
-            <CardHeader>
-                <CardTitle>File-by-File Documentation</CardTitle>
-                <CardDescription>Auto-generated documentation for individual files.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <Accordion type="single" collapsible className="w-full">
-                    {analysisResult.files.map((file, index) => (
-                        <AccordionItem value={`item-${index}`} key={index}>
-                            <AccordionTrigger className="font-mono text-sm text-accent hover:no-underline">
-                                {file.filePath}
-                            </AccordionTrigger>
-                            <AccordionContent className="text-muted-foreground leading-relaxed whitespace-pre-wrap">
-                                {file.documentation}
-                            </AccordionContent>
-                        </AccordionItem>
-                    ))}
-                </Accordion>
             </CardContent>
           </Card>
         </div>

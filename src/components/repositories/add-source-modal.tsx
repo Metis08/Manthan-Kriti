@@ -25,6 +25,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Github, Upload } from 'lucide-react';
 import { useState } from 'react';
+import { Label } from '../ui/label';
 
 const formSchema = z.object({
   url: z.string().url({ message: 'Please enter a valid GitHub repository URL.' }),

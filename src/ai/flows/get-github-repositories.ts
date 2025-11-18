@@ -11,6 +11,7 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { formatDistanceToNow } from 'date-fns';
+import { getGitHubHeaders } from '@/ai/github-utils';
 
 const GetGithubRepositoriesInputSchema = z.object({
   username: z.string().describe("The GitHub username to fetch repositories for."),
@@ -42,12 +43,14 @@ const getGithubRepositoriesFlow = ai.defineFlow(
   async ({ username }) => {
     // This try...catch block is critical to prevent the flow from crashing.
     try {
-      const response = await fetch(`https://api.github.com/users/${username}/repos`);
+      const response = await fetch(`https://api.github.com/users/${username}/repos`, {
+        headers: getGitHubHeaders(),
+      });
       
       // Explicitly check for non-successful HTTP responses.
-      // This handles API errors like 404 Not Found for a non-existent user.
+      // This handles API errors like 404 Not Found for a non-existent user or 403 for rate limiting.
       if (!response.ok) {
-        console.error(`GitHub API responded with status ${response.status} for username: ${username}`);
+        console.error(`GitHub API responded with status ${response.status} for username: ${username}. Body: ${await response.text()}`);
         return []; // Return an empty array on API errors.
       }
 

@@ -15,21 +15,9 @@ import {
   generateDocumentation,
   GenerateDocumentationInput,
 } from './generate-documentation';
+import { getGitHubHeaders } from '@/ai/github-utils';
 
 const GITHUB_API_BASE_URL = 'https://api.github.com';
-
-function getGitHubHeaders() {
-    const headers: HeadersInit = {
-        'Accept': 'application/vnd.github.v3+json',
-        'X-GitHub-Api-Version': '2022-11-28',
-    };
-    // This is a server-side flow, so we can safely use environment variables.
-    if (process.env.GITHUB_TOKEN) {
-        headers['Authorization'] = `Bearer ${process.env.GITHUB_TOKEN}`;
-    }
-    return headers;
-}
-
 
 // Helper function to recursively fetch file paths from a GitHub repository
 async function getFilePaths(repoName: string, path: string = ''): Promise<string[]> {

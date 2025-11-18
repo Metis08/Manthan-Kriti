@@ -16,7 +16,6 @@ import { analyzeRepository } from './analyze-repository';
 const AnswerCodebaseQuestionInputSchema = z.object({
   question: z.string().describe('The question to be answered.'),
   repositoryName: z.string().optional().describe('The name of the repository to use as context.'),
-  documentationContext: z.string().optional().describe('Relevant documentation snippets for context.'),
 });
 export type AnswerCodebaseQuestionInput = z.infer<typeof AnswerCodebaseQuestionInputSchema>;
 
@@ -29,9 +28,14 @@ export async function answerCodebaseQuestion(input: AnswerCodebaseQuestionInput)
   return answerCodebaseQuestionFlow(input);
 }
 
+const AnswerCodebaseQuestionPromptSchema = z.object({
+  question: z.string(),
+  documentationContext: z.string().optional(),
+});
+
 const answerCodebaseQuestionPrompt = ai.definePrompt({
   name: 'answerCodebaseQuestionPrompt',
-  input: {schema: AnswerCodebaseQuestionInputSchema},
+  input: {schema: AnswerCodebaseQuestionPromptSchema},
   output: {schema: AnswerCodebaseQuestionOutputSchema},
   prompt: `You are an AI assistant.
   {{#if documentationContext}}

@@ -37,12 +37,12 @@ async function getFilePaths(repoName: string, path: string = ''): Promise<string
             const textFileExtensions = [
                 'js', 'jsx', 'ts', 'tsx', 'html', 'css', 'scss', 'json', 'md', 'py', 'java', 'c', 'cpp', 'h', 'cs', 'go', 'rs', 'sh', 'swift', 'kt', 'kts', 'rb', 'php', 'pl', 'lua', 'groovy', 'xml', 'yml', 'yaml', 'toml', 'env', 'dockerfile', 'sql', 'gitignore', 'readme', 'properties', 'ini', 'bat', 'ps1', 'r', 'dart', 'f', 'for', 'ftn', 'f90', 'f95', 'f03', 'f08'
             ];
-            if (fileExtension && textFileExtensions.includes(fileExtension)) {
+            if (fileExtension && textFileExtensions.includes(fileExtension) || item.name.toLowerCase().includes('readme')) {
                  files.push(item.path);
             }
         } else if (item.type === 'dir') {
             // Ignore common directories that don't contain source code
-            const ignoredDirs = ['node_modules', '.git', '.vscode', 'dist', 'build', 'out'];
+            const ignoredDirs = ['node_modules', '.git', '.vscode', 'dist', 'build', 'out', '.next'];
             if (!ignoredDirs.includes(item.name)) {
                 files = files.concat(await getFilePaths(repoName, item.path));
             }
@@ -63,7 +63,12 @@ async function getFileContent(repoName: string, filePath: string): Promise<strin
     const data = await response.json();
     
     if (data.content) {
-        return Buffer.from(data.content, 'base64').toString('utf-8');
+        try {
+            return Buffer.from(data.content, 'base64').toString('utf-8');
+        } catch (e) {
+            console.error(`Failed to decode content for ${filePath}.`);
+            return null;
+        }
     }
     return null;
 }
@@ -101,6 +106,55 @@ async function getRepositoryFiles(repoName: string): Promise<FileWithContent[]> 
     }
 }
 
+// Function to programmatically generate a summary
+function generateProgrammaticSummary(files: FileWithContent[]): string {
+    if (files.length === 0) {
+        return "This repository is either empty or contains no analyzable text files.";
+    }
+
+    const technologies = new Set<string>();
+    const fileExtensions: { [key: string]: string } = {
+        'ts': 'TypeScript',
+        'tsx': 'TypeScript (React)',
+        'js': 'JavaScript',
+        'jsx': 'JavaScript (React)',
+        'py': 'Python',
+        'java': 'Java',
+        'go': 'Go',
+        'rs': 'Rust',
+        'html': 'HTML',
+        'css': 'CSS',
+        'scss': 'SCSS',
+        'json': 'JSON',
+        'md': 'Markdown',
+        'yaml': 'YAML',
+        'yml': 'YAML',
+        'dockerfile': 'Docker',
+    };
+    
+    let hasPackageJson = false;
+
+    for (const file of files) {
+        if (file.path.toLowerCase().endsWith('package.json')) {
+            hasPackageJson = true;
+            technologies.add('Node.js');
+        }
+        const extension = file.path.split('.').pop()?.toLowerCase();
+        if (extension && fileExtensions[extension]) {
+            technologies.add(fileExtensions[extension]);
+        }
+    }
+
+    let summary = `This repository contains ${files.length} analyzable files.\n\n`;
+    if (technologies.size > 0) {
+        summary += "Detected Technologies:\n- " + Array.from(technologies).join('\n- ');
+    } else {
+        summary += "Could not automatically determine the primary technologies used.";
+    }
+
+    return summary;
+}
+
 
 const AnalyzeRepositoryInputSchema = z.object({
   repositoryName: z.string().describe('The full name of the repository, e.g., "owner/repo".'),
@@ -122,37 +176,6 @@ export type AnalyzeRepositoryOutput = z.infer<typeof AnalyzeRepositoryOutputSche
 export async function analyzeRepository(input: AnalyzeRepositoryInput): Promise<AnalyzeRepositoryOutput> {
   return analyzeRepositoryFlow(input);
 }
-
-const analyzeRepositoryPrompt = ai.definePrompt({
-    name: 'analyzeRepositoryPrompt',
-    input: { schema: z.object({ repositoryName: z.string(), files: z.array(z.object({ path: z.string(), content: z.string() })) }) },
-    output: { schema: z.object({ repositorySummary: z.string() }) },
-    prompt: `You are an expert software architect tasked with analyzing a GitHub repository.
-    
-    Repository Name: {{{repositoryName}}}
-
-    You have been provided with the content of all analyzable text files from the repository. Your task is to perform a comprehensive analysis and provide a detailed summary.
-
-    Please write a detailed, high-level summary of the entire project. Your summary should explain:
-    1.  **Core Purpose**: What is the primary goal of this project? What problem does it solve?
-    2.  **Key Technologies**: What are the main frameworks, languages, and libraries used?
-    3.  **Architecture Overview**: How do the different parts of the application (e.g., frontend, backend, database, AI flows) work together? Describe the overall structure.
-    4.  **Execution Flow**: Briefly explain what happens when a user interacts with the application.
-
-    Your response must be a structured JSON object with a single field: "repositorySummary".
-
-    Here is the list of files and their content:
-    {{#each files}}
-    ---
-    File Path: {{{this.path}}}
-    Content:
-    \`\`\`
-    {{{this.content}}}
-    \`\`\`
-    ---
-    {{/each}}
-    `,
-});
 
 const analyzeRepositoryFlow = ai.defineFlow(
   {
@@ -179,18 +202,12 @@ const analyzeRepositoryFlow = ai.defineFlow(
                 documentation: doc.documentation,
             };
         }));
-
-        const { output: summaryOutput } = await analyzeRepositoryPrompt({
-            repositoryName,
-            files: filesToAnalyze
-        });
-
-        if (!summaryOutput) {
-            throw new Error("The AI model did not return a valid analysis summary.");
-        }
+        
+        // Generate summary programmatically
+        const summary = generateProgrammaticSummary(filesToAnalyze);
 
         return {
-            repositorySummary: summaryOutput.repositorySummary,
+            repositorySummary: summary,
             files: fileDocumentations,
         };
 

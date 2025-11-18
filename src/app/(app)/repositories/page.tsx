@@ -88,12 +88,12 @@ export default function RepositoriesPage() {
       }
       // Remove username from URL to prevent re-fetching on refresh
       router.replace('/repositories');
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to fetch repositories:", error);
       toast({
         variant: "destructive",
-        title: "Error fetching repositories",
-        description: "Could not fetch repositories for the given username. Please check the username and try again.",
+        title: "Error Fetching Repositories",
+        description: error.message || "An unknown error occurred. Check the console for details.",
       });
     } finally {
       setIsLoading(false);

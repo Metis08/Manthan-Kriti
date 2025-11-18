@@ -43,7 +43,7 @@ export function Header() {
 
             <nav className="flex items-center gap-2">
               {!isUserLoading && user ? (
-                  <Button variant="ghost" onClick={() => router.push('/repositories')}>Go to My Repos</Button>
+                  <Button onClick={() => router.push('/repositories')}>Go to My Repos</Button>
               ) : (
                 <>
                   <Button variant="ghost" onClick={() => setAuthModalOpen(true)}>Sign In</Button>

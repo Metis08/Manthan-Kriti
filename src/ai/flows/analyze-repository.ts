@@ -5,7 +5,7 @@
  * This flow orchestrates fetching repository files and generating documentation for each.
  *
  * - analyzeRepository - A function that kicks off the analysis process.
- * - AnalyzeRepositoryInput - The input type for the analyzeRepository function.
+ * - AnalyzeRepositoryInput - The input type for the analyzeRepositoryInput function.
  * - AnalyzeRepositoryOutput - The return type for the analyzeRepository function.
  */
 
@@ -16,22 +16,84 @@ import {
   GenerateDocumentationInput,
 } from './generate-documentation';
 
-// Mock function to simulate fetching files from a GitHub repository
+// Helper function to recursively fetch file paths from a GitHub repository
+async function getFilePaths(repoName: string, path: string = ''): Promise<string[]> {
+    const response = await fetch(`https://api.github.com/repos/${repoName}/contents/${path}`);
+    if (!response.ok) {
+        console.error(`Failed to fetch contents for ${repoName} at path ${path}. Status: ${response.status}`);
+        // Return empty array if a directory or the repo itself is not found
+        if (response.status === 404) {
+            return [];
+        }
+        throw new Error(`GitHub API error: ${response.statusText}`);
+    }
+
+    const items = await response.json();
+    let files: string[] = [];
+
+    for (const item of items) {
+        if (item.type === 'file') {
+            // We only want to analyze code files, not images or other assets.
+            const fileExtension = item.name.split('.').pop()?.toLowerCase();
+            const textFileExtensions = [
+                'js', 'jsx', 'ts', 'tsx', 'html', 'css', 'scss', 'json', 'md', 'py', 'java', 'c', 'cpp', 'h', 'cs', 'go', 'rs', 'sh', 'swift', 'kt', 'kts', 'rb', 'php', 'pl', 'lua', 'groovy', 'xml', 'yml', 'yaml', 'toml', 'env', 'dockerfile', 'sql'
+            ];
+            if (fileExtension && textFileExtensions.includes(fileExtension)) {
+                 files.push(item.path);
+            }
+        } else if (item.type === 'dir') {
+            // Recursively fetch files from subdirectories
+            files = files.concat(await getFilePaths(repoName, item.path));
+        }
+    }
+    return files;
+}
+
+
+// Fetches the content of a single file from GitHub
+async function getFileContent(repoName: string, filePath: string): Promise<string | null> {
+    const response = await fetch(`https://api.github.com/repos/${repoName}/contents/${filePath}`);
+    if (!response.ok) {
+        console.error(`Failed to fetch content for ${filePath}. Status: ${response.status}`);
+        return null;
+    }
+    const data = await response.json();
+    
+    // Content is Base64 encoded
+    if (data.content) {
+        return Buffer.from(data.content, 'base64').toString('utf-8');
+    }
+    return null;
+}
+
+// Main function to get repository files and their content
 async function getRepositoryFiles(repoName: string): Promise<GenerateDocumentationInput[]> {
     console.log(`Fetching files for repository: ${repoName}`);
-    // In a real application, you would use the GitHub API to fetch file contents.
-    // For this example, we'll use a small, representative set of mock file data.
-    const mockFiles = [
-        { filePath: 'src/app/page.tsx', code: 'export default function Home() { return <h1>Welcome</h1> }' },
-        { filePath: 'src/components/ui/button.tsx', code: 'export function Button() { return <button>Click me</button> }' },
-        { filePath: 'package.json', code: '{ "name": "my-app", "version": "1.0.0" }' },
-    ];
-    
-    // Simulate a network delay
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    return mockFiles.map(f => ({ code: f.code, filePath: f.filePath }));
+    try {
+        const filePaths = await getFilePaths(repoName);
+        const fileContents: GenerateDocumentationInput[] = [];
+
+        // Fetch content for each file
+        for (const filePath of filePaths) {
+            const content = await getFileContent(repoName, filePath);
+            if (content) {
+                fileContents.push({ code: content, filePath });
+            }
+        }
+        
+        // If no files are found (e.g., private repo or no text files), return an empty array.
+        if (fileContents.length === 0) {
+            console.warn(`No analyzable files found for repository: ${repoName}`);
+        }
+
+        return fileContents;
+    } catch (error) {
+        console.error(`Error fetching repository files for ${repoName}:`, error);
+        // In case of a critical error (like API rate limits), return empty to avoid crashing.
+        return [];
+    }
 }
+
 
 const AnalyzeRepositoryInputSchema = z.object({
   repositoryName: z.string().describe('The full name of the repository, e.g., "owner/repo".'),
@@ -75,6 +137,14 @@ const analyzeRepositoryFlow = ai.defineFlow(
   async ({ repositoryName }) => {
     // 1. Fetch all the files from the repository.
     const filesToAnalyze = await getRepositoryFiles(repositoryName);
+
+    // If no files were found, return a user-friendly message.
+    if (filesToAnalyze.length === 0) {
+        return {
+            repositorySummary: "Could not analyze the repository. It might be private, empty, or contain no analyzable text files. Please check the repository name and permissions.",
+            files: [],
+        };
+    }
 
     // 2. Generate documentation for each file sequentially to avoid rate limiting.
     const fileDocumentations = [];

@@ -7,7 +7,7 @@ import {
   SidebarInset,
   SidebarProvider,
 } from '@/components/ui/sidebar';
-import { useAuth } from '@/hooks/use-auth';
+import { useUser } from '@/firebase';
 import { redirect } from 'next/navigation';
 import { useEffect } from 'react';
 
@@ -16,18 +16,18 @@ export default function AppLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { user, loading } = useAuth();
+  const { user, isUserLoading } = useUser();
 
   useEffect(() => {
-    if (!loading && !user) {
+    if (!isUserLoading && !user) {
       redirect('/sign-in');
     }
-  }, [user, loading]);
+  }, [user, isUserLoading]);
 
-  if (loading || !user) {
+  if (isUserLoading || !user) {
     return (
-        <div className="flex items-center justify-center h-screen">
-            <div className="text-lg">Loading...</div>
+        <div className="flex items-center justify-center h-screen bg-background">
+            <div className="text-lg animate-pulse">Loading...</div>
         </div>
     );
   }

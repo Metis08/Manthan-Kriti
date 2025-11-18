@@ -1,6 +1,6 @@
 
 'use client'
-import { useAuth } from "@/hooks/use-auth";
+import { useUser } from "@/firebase";
 import { redirect } from "next/navigation";
 import { useEffect } from "react";
 
@@ -9,23 +9,23 @@ export default function AuthLayout({
 }: {
   children: React.ReactNode;
 }) {
-    const { user, loading } = useAuth();
+    const { user, isUserLoading } = useUser();
 
     useEffect(() => {
-        if (!loading && user) {
+        if (!isUserLoading && user) {
             redirect('/repositories');
         }
-    }, [user, loading]);
+    }, [user, isUserLoading]);
 
-    if (loading) {
+    if (isUserLoading) {
         return (
-            <div className="flex items-center justify-center h-screen">
-                <div className="text-lg">Loading...</div>
+            <div className="flex items-center justify-center h-screen bg-background">
+                <div className="text-lg animate-pulse">Loading...</div>
             </div>
         );
     }
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
+    <div className="flex min-h-screen items-center justify-center bg-background p-4 animate-in fade-in duration-500">
       {children}
     </div>
   );

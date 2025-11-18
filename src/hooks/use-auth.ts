@@ -1,26 +1,15 @@
 
 'use client';
 import {
-  useState,
-  useEffect,
   createContext,
   useContext,
-  ReactNode,
 } from 'react';
-import { useRouter } from 'next/navigation';
-
-// Mock user type
-interface User {
-  uid: string;
-  email: string | null;
-}
+import { Auth, User } from 'firebase/auth';
 
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  signIn: (email: string) => void;
-  signUp: (email: string) => void;
-  signOut: () => void;
+  auth: Auth | null;
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);

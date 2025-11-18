@@ -134,11 +134,8 @@ function generateProgrammaticSummary(files: FileWithContent[]): string {
         'dockerfile': 'Docker',
     };
     
-    let hasPackageJson = false;
-
     for (const file of files) {
         if (file.path.toLowerCase().endsWith('package.json')) {
-            hasPackageJson = true;
             technologies.add('Node.js');
         }
         const extension = file.path.split('.').pop()?.toLowerCase();

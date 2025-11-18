@@ -72,15 +72,12 @@ export default function Home() {
   const [isRepoModalOpen, setIsRepoModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
-  const { toast } = useToast();
 
   const handleConnectGithub = (username: string) => {
-    setIsLoading(true);
-    // Don't await the fetch here. Redirect immediately.
-    // The repositories page will handle the fetching and loading state.
-    router.push(`/repositories?username=${username}`);
     setIsRepoModalOpen(false);
-    setIsLoading(false);
+    // Immediately navigate to the repositories page with the username.
+    // The repositories page will be responsible for fetching the data.
+    router.push(`/repositories?username=${username}`);
   };
 
 

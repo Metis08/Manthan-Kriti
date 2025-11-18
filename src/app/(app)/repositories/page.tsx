@@ -73,34 +73,35 @@ export default function RepositoriesPage() {
     setIsModalOpen(false);
   }
 
-  const fetchRepositories = async (username: string) => {
-    setIsLoading(true);
-    setRepositories([]); // Clear previous repositories
-    try {
-      const fetchedRepositories = await getGithubRepositories({ username });
-      setRepositories(fetchedRepositories);
-      sessionStorage.setItem(REPO_SESSION_KEY, JSON.stringify(fetchedRepositories));
-      if (fetchedRepositories.length === 0) {
-        toast({
-            title: "No repositories found",
-            description: "No public repositories were found for the given username.",
-            variant: "destructive",
-        });
-      }
-    } catch (error) {
-      console.error("Failed to fetch repositories:", error);
-      toast({
-        variant: "destructive",
-        title: "Error fetching repositories",
-        description: "Could not fetch repositories for the given username. Please check the username and try again.",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   useEffect(() => {
     const username = searchParams.get('username');
+
+    const fetchRepositories = async (username: string) => {
+      setIsLoading(true);
+      setRepositories([]); // Clear previous repositories to show loading state correctly
+      try {
+        const fetchedRepositories = await getGithubRepositories({ username });
+        setRepositories(fetchedRepositories);
+        sessionStorage.setItem(REPO_SESSION_KEY, JSON.stringify(fetchedRepositories));
+        if (fetchedRepositories.length === 0) {
+          toast({
+              title: "No repositories found",
+              description: `No public repositories were found for the username '${username}'.`,
+              variant: "destructive",
+          });
+        }
+      } catch (error) {
+        console.error("Failed to fetch repositories:", error);
+        toast({
+          variant: "destructive",
+          title: "Error fetching repositories",
+          description: "Could not fetch repositories for the given username. Please check the username and try again.",
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
     if (username) {
         // If there's a username in the URL, always fetch to get the latest.
         fetchRepositories(username);
@@ -111,7 +112,7 @@ export default function RepositoriesPage() {
           setRepositories(JSON.parse(storedRepos));
         }
     }
-  }, [searchParams]);
+  }, [searchParams, toast]);
 
   return (
     <div className="container mx-auto py-4">

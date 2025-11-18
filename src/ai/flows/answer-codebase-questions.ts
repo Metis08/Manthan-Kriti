@@ -16,7 +16,6 @@ import { analyzeRepository } from './analyze-repository';
 const AnswerCodebaseQuestionInputSchema = z.object({
   question: z.string().describe('The question to be answered.'),
   repositoryName: z.string().optional().describe('The name of the repository to use as context.'),
-  codeContext: z.string().optional().describe('Relevant code snippets or file paths for context.'),
   documentationContext: z.string().optional().describe('Relevant documentation snippets for context.'),
 });
 export type AnswerCodebaseQuestionInput = z.infer<typeof AnswerCodebaseQuestionInputSchema>;
@@ -35,24 +34,12 @@ const answerCodebaseQuestionPrompt = ai.definePrompt({
   input: {schema: AnswerCodebaseQuestionInputSchema},
   output: {schema: AnswerCodebaseQuestionOutputSchema},
   prompt: `You are an AI assistant.
-  {{#if repositoryName}}
+  {{#if documentationContext}}
   You are an expert developer helping a user understand their codebase.
   Use the provided project summary and file documentation to answer the question as accurately as possible.
 
-  Project Summary:
+  Project Context:
   {{{documentationContext}}}
-
-  {{else if codeContext}}
-  You are an expert developer helping a user understand their codebase.
-  Use the provided code and documentation context to answer the question as accurately as possible.
-  
-  Code Context:
-  {{{codeContext}}}
-
-  {{#if documentationContext}}
-  Documentation Context:
-  {{{documentationContext}}}
-  {{/if}}
 
   {{else}}
   Answer the following question.
@@ -83,7 +70,6 @@ const answerCodebaseQuestionFlow = ai.defineFlow(
     // 3. Call the prompt with the question and the fetched context.
     const {output} = await answerCodebaseQuestionPrompt({
       question,
-      repositoryName, // Pass repositoryName to select the correct prompt template
       documentationContext,
     });
     

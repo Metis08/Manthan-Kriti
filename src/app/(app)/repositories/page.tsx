@@ -75,6 +75,7 @@ export default function RepositoriesPage() {
 
   const fetchRepositories = async (username: string) => {
     setIsLoading(true);
+    setRepositories([]); // Clear previous repositories
     try {
       const fetchedRepositories = await getGithubRepositories({ username });
       setRepositories(fetchedRepositories);
@@ -83,6 +84,7 @@ export default function RepositoriesPage() {
         toast({
             title: "No repositories found",
             description: "No public repositories were found for the given username.",
+            variant: "destructive",
         });
       }
     } catch (error) {
@@ -98,16 +100,16 @@ export default function RepositoriesPage() {
   };
 
   useEffect(() => {
-    // On initial load, try to get repositories from session storage
-    const storedRepos = sessionStorage.getItem(REPO_SESSION_KEY);
-    if (storedRepos) {
-      setRepositories(JSON.parse(storedRepos));
-    }
-
     const username = searchParams.get('username');
     if (username) {
         // If there's a username in the URL, always fetch to get the latest.
         fetchRepositories(username);
+    } else {
+        // On initial load without a username, try to get repositories from session storage
+        const storedRepos = sessionStorage.getItem(REPO_SESSION_KEY);
+        if (storedRepos) {
+          setRepositories(JSON.parse(storedRepos));
+        }
     }
   }, [searchParams]);
 

@@ -28,6 +28,16 @@ export default function SignUpPage() {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!auth) return;
+
+        if (!email || !password) {
+            toast({
+                variant: 'destructive',
+                title: 'Sign Up Failed',
+                description: 'Please enter both email and password.',
+            });
+            return;
+        }
+
         setLoading(true);
 
         try {
@@ -43,6 +53,9 @@ export default function SignUpPage() {
                   break;
                 case 'auth/weak-password':
                   errorMessage = 'The password is too weak. It must be at least 6 characters long.';
+                  break;
+                case 'auth/invalid-email':
+                  errorMessage = 'Please enter a valid email address.';
                   break;
                 default:
                   errorMessage = 'Failed to create an account. Please try again.';

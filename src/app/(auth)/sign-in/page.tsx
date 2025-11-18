@@ -28,6 +28,16 @@ export default function SignInPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!auth) return;
+
+    if (!email || !password) {
+      toast({
+        variant: 'destructive',
+        title: 'Authentication Failed',
+        description: 'Please enter both email and password.',
+      });
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -42,6 +52,9 @@ export default function SignInPage() {
           case 'auth/wrong-password':
           case 'auth/invalid-credential':
             errorMessage = 'Invalid email or password.';
+            break;
+          case 'auth/invalid-email':
+            errorMessage = 'Please enter a valid email address.';
             break;
           default:
             errorMessage = 'Failed to sign in. Please try again.';

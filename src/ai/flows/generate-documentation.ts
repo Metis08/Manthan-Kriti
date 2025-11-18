@@ -60,6 +60,10 @@ ${code}
     } catch (e) {
         console.error("Failed to parse documentation response:", e);
         console.error("Raw model output:", output);
+        // If parsing fails, wrap the raw output in the expected structure.
+        if (typeof output === 'string') {
+            return { documentation: output };
+        }
         return { documentation: 'Could not parse documentation from AI response.' };
     }
 

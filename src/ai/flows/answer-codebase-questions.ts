@@ -82,6 +82,10 @@ const answerCodebaseQuestionFlow = ai.defineFlow(
     } catch (e) {
         console.error("Failed to parse answer response:", e);
         console.error("Raw model output:", output);
+        // If parsing fails, return the raw output as the answer, assuming it's a string.
+        if (typeof output === 'string') {
+            return { answer: output };
+        }
         return { answer: "I'm sorry, I was unable to parse the answer. Please try again." };
     }
     

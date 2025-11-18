@@ -107,7 +107,11 @@ export default function RepositoriesPage() {
         // On initial load without a username, try to get repositories from session storage
         const storedRepos = sessionStorage.getItem(REPO_SESSION_KEY);
         if (storedRepos) {
-          setRepositories(JSON.parse(storedRepos));
+          try {
+            setRepositories(JSON.parse(storedRepos));
+          } catch {
+            setRepositories([]);
+          }
         }
         setIsLoading(false); // Stop loading if we're just loading from session
     }

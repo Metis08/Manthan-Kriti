@@ -8,7 +8,6 @@ import { AuthModal } from '@/components/auth/auth-modal';
 import { useState } from 'react';
 import { AddRepositoryModal } from '@/components/repositories/add-repository-modal';
 import { useRouter } from 'next/navigation';
-import { useToast } from '@/hooks/use-toast';
 
 
 const features = [

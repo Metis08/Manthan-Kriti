@@ -11,10 +11,6 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import {
-  generateDocumentation,
-  GenerateDocumentationInput,
-} from './generate-documentation';
 import { getGitHubHeaders } from '@/ai/github-utils';
 
 const GITHUB_API_BASE_URL = 'https://api.github.com';
@@ -26,7 +22,6 @@ async function getFilePaths(repoName: string, path: string = ''): Promise<string
 
     if (!response.ok) {
         console.error(`Failed to fetch contents for ${repoName} at path ${path}. Status: ${response.status} ${response.statusText}`);
-        // Return empty array if a directory or the repo itself is not found or rate-limited
         if (response.status === 404 || response.status === 403) {
             return [];
         }
@@ -38,22 +33,19 @@ async function getFilePaths(repoName: string, path: string = ''): Promise<string
 
     for (const item of items) {
         if (item.type === 'file') {
-            // We only want to analyze code files, not images or other assets.
             const fileExtension = item.name.split('.').pop()?.toLowerCase();
             const textFileExtensions = [
-                'js', 'jsx', 'ts', 'tsx', 'html', 'css', 'scss', 'json', 'md', 'py', 'java', 'c', 'cpp', 'h', 'cs', 'go', 'rs', 'sh', 'swift', 'kt', 'kts', 'rb', 'php', 'pl', 'lua', 'groovy', 'xml', 'yml', 'yaml', 'toml', 'env', 'dockerfile', 'sql'
+                'js', 'jsx', 'ts', 'tsx', 'html', 'css', 'scss', 'json', 'md', 'py', 'java', 'c', 'cpp', 'h', 'cs', 'go', 'rs', 'sh', 'swift', 'kt', 'kts', 'rb', 'php', 'pl', 'lua', 'groovy', 'xml', 'yml', 'yaml', 'toml', 'env', 'dockerfile', 'sql', 'gitignore', 'readme'
             ];
             if (fileExtension && textFileExtensions.includes(fileExtension)) {
                  files.push(item.path);
             }
         } else if (item.type === 'dir') {
-            // Recursively fetch files from subdirectories
             files = files.concat(await getFilePaths(repoName, item.path));
         }
     }
     return files;
 }
-
 
 // Fetches the content of a single file from GitHub
 async function getFileContent(repoName: string, filePath: string): Promise<string | null> {
@@ -66,29 +58,32 @@ async function getFileContent(repoName: string, filePath: string): Promise<strin
     }
     const data = await response.json();
     
-    // Content is Base64 encoded
     if (data.content) {
         return Buffer.from(data.content, 'base64').toString('utf-8');
     }
     return null;
 }
 
+// Type for a file with its path and content
+interface FileWithContent {
+    path: string;
+    content: string;
+}
+
 // Main function to get repository files and their content
-async function getRepositoryFiles(repoName: string): Promise<GenerateDocumentationInput[]> {
+async function getRepositoryFiles(repoName: string): Promise<FileWithContent[]> {
     console.log(`Fetching files for repository: ${repoName}`);
     try {
         const filePaths = await getFilePaths(repoName);
-        const fileContents: GenerateDocumentationInput[] = [];
+        const fileContents: FileWithContent[] = [];
 
-        // Fetch content for each file
         for (const filePath of filePaths) {
             const content = await getFileContent(repoName, filePath);
             if (content) {
-                fileContents.push({ code: content, filePath });
+                fileContents.push({ path: filePath, content });
             }
         }
         
-        // If no files are found (e.g., private repo or no text files), return an empty array.
         if (fileContents.length === 0) {
             console.warn(`No analyzable files found for repository: ${repoName}`);
         }
@@ -96,7 +91,6 @@ async function getRepositoryFiles(repoName: string): Promise<GenerateDocumentati
         return fileContents;
     } catch (error) {
         console.error(`Error fetching repository files for ${repoName}:`, error);
-        // In case of a critical error (like API rate limits), return empty to avoid crashing.
         return [];
     }
 }
@@ -108,14 +102,14 @@ const AnalyzeRepositoryInputSchema = z.object({
 export type AnalyzeRepositoryInput = z.infer<typeof AnalyzeRepositoryInputSchema>;
 
 const FileDocumentationSchema = z.object({
-    filePath: z.string(),
-    documentation: z.string(),
+    filePath: z.string().describe("The full path of the file."),
+    documentation: z.string().describe("The detailed, AI-generated documentation for this specific file."),
 });
 
 const AnalyzeRepositoryOutputSchema = z.object({
-  repositorySummary: z.string().describe('A high-level summary of the entire repository.'),
-  architectureDiagram: z.string().describe('A Mermaid syntax graph diagram visualizing the repository structure.'),
-  files: z.array(FileDocumentationSchema).describe('Documentation for each file in the repository.'),
+  repositorySummary: z.string().describe('A high-level summary of the entire repository, its purpose, and technologies used.'),
+  architectureDiagram: z.string().describe('A Mermaid syntax graph diagram (graph TD) visualizing the repository structure and file interactions.'),
+  files: z.array(FileDocumentationSchema).describe('An array of documentation objects for each file in the repository.'),
 });
 export type AnalyzeRepositoryOutput = z.infer<typeof AnalyzeRepositoryOutputSchema>;
 
@@ -123,17 +117,30 @@ export async function analyzeRepository(input: AnalyzeRepositoryInput): Promise<
   return analyzeRepositoryFlow(input);
 }
 
-const summarizeRepositoryPrompt = ai.definePrompt({
-    name: 'summarizeRepositoryPrompt',
-    input: { schema: z.object({ repositoryName: z.string(), fileSummaries: z.string() }) },
-    output: { schema: z.object({ summary: z.string(), mermaidDiagram: z.string() }) },
-    prompt: `You are an expert software architect. Based on the following documentation for individual files from the repository "{{{repositoryName}}}", generate two things:
+const analyzeRepositoryPrompt = ai.definePrompt({
+    name: 'analyzeRepositoryPrompt',
+    input: { schema: z.object({ repositoryName: z.string(), files: z.array(z.object({ path: z.string(), content: z.string() })) }) },
+    output: { schema: AnalyzeRepositoryOutputSchema },
+    prompt: `You are an expert software architect tasked with analyzing a GitHub repository.
     
-    1. A high-level summary of the entire project. Explain the project's purpose, the technologies used, and how the different parts might work together.
-    2. A Mermaid syntax flowchart (graph TD) visualizing the high-level architecture and flow of the project. The diagram should show how key components or files interact.
+    Repository Name: {{{repositoryName}}}
 
-    File Documentations:
-    {{{fileSummaries}}}
+    You have been provided with the content of all analyzable files from the repository. Your task is to perform a comprehensive analysis and return a structured JSON object with the following three fields: "repositorySummary", "architectureDiagram", and "files".
+
+    1.  **repositorySummary**: Write a high-level summary of the entire project. Explain its purpose, the technologies used, and how the different parts work together.
+    2.  **architectureDiagram**: Create a Mermaid syntax flowchart (using "graph TD") that visualizes the high-level architecture and interactions between key files or components.
+    3.  **files**: For each file provided, generate clear and concise documentation. This should be an array of objects, where each object has two keys: "filePath" and "documentation".
+
+    Here is the list of files and their content:
+    {{#each files}}
+    ---
+    File Path: {{{this.path}}}
+    Content:
+    \`\`\`
+    {{{this.content}}}
+    \`\`\`
+    ---
+    {{/each}}
     `,
 });
 
@@ -144,10 +151,10 @@ const analyzeRepositoryFlow = ai.defineFlow(
     outputSchema: AnalyzeRepositoryOutputSchema,
   },
   async ({ repositoryName }) => {
-    // 1. Fetch all the files from the repository.
+    // 1. Fetch all the files and their content from the repository.
     const filesToAnalyze = await getRepositoryFiles(repositoryName);
 
-    // If no files were found, return a user-friendly message.
+    // If no files were found, return a user-friendly error.
     if (filesToAnalyze.length === 0) {
         return {
             repositorySummary: "Could not analyze the repository. It might be private, empty, or contain no analyzable text files. Please check the repository name and permissions. You may also need to set a GITHUB_TOKEN in your .env file.",
@@ -156,45 +163,27 @@ const analyzeRepositoryFlow = ai.defineFlow(
         };
     }
 
-    // 2. Generate documentation for each file sequentially to avoid rate limiting.
-    const fileDocumentations = [];
-    for (const file of filesToAnalyze) {
-        try {
-            const doc = await generateDocumentation({ code: file.code, filePath: file.filePath });
-            fileDocumentations.push(doc);
-            // Add a small delay between requests to avoid hitting rate limits or overloading the model.
-            await new Promise(resolve => setTimeout(resolve, 1000));
-        } catch (e) {
-            console.error(`Failed to generate documentation for ${file.filePath}`, e);
-            // Continue to the next file if one fails.
+    try {
+        // 2. Send all file content to the AI in a single, comprehensive prompt.
+        const { output } = await analyzeRepositoryPrompt({ 
+            repositoryName, 
+            files: filesToAnalyze 
+        });
+
+        if (!output) {
+            throw new Error("The AI model did not return a valid analysis.");
         }
-    }
 
-    // 3. Combine summaries and generate a repository-level summary and diagram.
-    const combinedDocs = fileDocumentations.map((doc, index) => 
-        `File: ${filesToAnalyze[index].filePath}\nDocumentation: ${doc.documentation}`
-    ).join('\n\n');
+        return output;
 
-    if (fileDocumentations.length === 0) {
+    } catch (e: any) {
+        console.error(`Critical failure in analyzeRepositoryFlow for ${repositoryName}:`, e);
+        // Return a structured error response that the frontend can render.
         return {
-            repositorySummary: "Analysis could not be completed for any files. The repository may be empty or the AI model may be overloaded.",
-            architectureDiagram: 'graph TD\n  A[Analysis Failed] --> B(AI Model may be overloaded)',
+            repositorySummary: `The AI analysis failed. This can happen if the repository is too large or the model is temporarily unavailable. Please try again later. Error: ${e.message}`,
+            architectureDiagram: 'graph TD\n  A[Analysis Failed] --> B(AI model may have failed or the repository is too large)',
             files: [],
         };
     }
-
-    const { output: summaryOutput } = await summarizeRepositoryPrompt({ 
-        repositoryName, 
-        fileSummaries: combinedDocs 
-    });
-
-    return {
-      repositorySummary: summaryOutput?.summary ?? 'Could not summarize the repository.',
-      architectureDiagram: summaryOutput?.mermaidDiagram ?? 'graph TD\n  A[Could not generate diagram]',
-      files: fileDocumentations.map((doc, index) => ({
-        filePath: filesToAnalyze[index].filePath,
-        documentation: doc.documentation,
-      })),
-    };
   }
 );

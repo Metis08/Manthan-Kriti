@@ -29,22 +29,23 @@ import { useToast } from "@/hooks/use-toast";
 import type { Repository } from "@/lib/types";
 import { MoreHorizontal, PlusCircle, Star } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { getGithubRepositories } from "@/ai/flows/get-github-repositories";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { formatDistanceToNow } from "date-fns";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const REPO_SESSION_KEY = 'github_repositories';
 
 export default function RepositoriesPage() {
   const [repositories, setRepositories] = useState<Repository[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(true); // Start as true to show loading on initial render
+  const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
   const searchParams = useSearchParams();
+  const router = useRouter();
 
   const handleAddRepositoryByUrl = (url: string) => {
-    // This is a placeholder for the "add by URL" functionality.
     console.log("Adding repository by URL:", url);
 
     const urlParts = url.replace('https://github.com/', '').split('/');
@@ -71,40 +72,40 @@ export default function RepositoriesPage() {
     setIsModalOpen(false);
   }
 
+  const fetchRepositories = useCallback(async (username: string) => {
+    setIsLoading(true);
+    setRepositories([]); // Clear previous repositories to show loading state correctly
+    try {
+      const fetchedRepositories = await getGithubRepositories({ username });
+      setRepositories(fetchedRepositories);
+      sessionStorage.setItem(REPO_SESSION_KEY, JSON.stringify(fetchedRepositories));
+      if (fetchedRepositories.length === 0) {
+        toast({
+            title: "No repositories found",
+            description: `No public repositories were found for the username '${username}'.`,
+            variant: "destructive",
+        });
+      }
+      // Remove username from URL to prevent re-fetching on refresh
+      router.replace('/repositories');
+    } catch (error) {
+      console.error("Failed to fetch repositories:", error);
+      toast({
+        variant: "destructive",
+        title: "Error fetching repositories",
+        description: "Could not fetch repositories for the given username. Please check the username and try again.",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  }, [toast, router]);
+
   useEffect(() => {
     const username = searchParams.get('username');
 
-    const fetchRepositories = async (username: string) => {
-      setIsLoading(true);
-      setRepositories([]); // Clear previous repositories to show loading state correctly
-      try {
-        const fetchedRepositories = await getGithubRepositories({ username });
-        setRepositories(fetchedRepositories);
-        sessionStorage.setItem(REPO_SESSION_KEY, JSON.stringify(fetchedRepositories));
-        if (fetchedRepositories.length === 0) {
-          toast({
-              title: "No repositories found",
-              description: `No public repositories were found for the username '${username}'.`,
-              variant: "destructive",
-          });
-        }
-      } catch (error) {
-        console.error("Failed to fetch repositories:", error);
-        toast({
-          variant: "destructive",
-          title: "Error fetching repositories",
-          description: "Could not fetch repositories for the given username. Please check the username and try again.",
-        });
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
     if (username) {
-        // If there's a username in the URL, always fetch to get the latest.
         fetchRepositories(username);
     } else {
-        // On initial load without a username, try to get repositories from session storage
         const storedRepos = sessionStorage.getItem(REPO_SESSION_KEY);
         if (storedRepos) {
           try {
@@ -113,9 +114,25 @@ export default function RepositoriesPage() {
             setRepositories([]);
           }
         }
-        setIsLoading(false); // Stop loading if we're just loading from session
+        setIsLoading(false);
     }
-  }, [searchParams, toast]);
+  }, [searchParams, fetchRepositories]);
+
+  const renderLoadingState = () => (
+    Array.from({ length: 3 }).map((_, i) => (
+      <TableRow key={i}>
+        <TableCell colSpan={5}>
+          <div className="flex items-center space-x-4">
+            <Skeleton className="h-12 w-12 rounded-full" />
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-[250px]" />
+              <Skeleton className="h-4 w-[200px]" />
+            </div>
+          </div>
+        </TableCell>
+      </TableRow>
+    ))
+  );
 
   return (
     <div className="container mx-auto py-4">
@@ -152,11 +169,7 @@ export default function RepositoriesPage() {
             </TableHeader>
             <TableBody>
               {isLoading ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="h-24 text-center">
-                    Fetching repositories...
-                  </TableCell>
-                </TableRow>
+                renderLoadingState()
               ) : repositories.length > 0 ? (
                 repositories.map((repo) => (
                   <TableRow key={repo.id}>

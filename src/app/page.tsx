@@ -74,7 +74,7 @@ export default function Home() {
     setIsRepoModalOpen(false);
     // Immediately navigate to the repositories page with the username.
     // The repositories page will be responsible for fetching the data.
-    router.push(`/repositories?username=${username}`);
+    router.push(`/repositories?username=${encodeURIComponent(username)}`);
   };
 
 

@@ -11,6 +11,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SignInForm } from './sign-in-form';
 import { SignUpForm } from './sign-up-form';
+import { useState } from 'react';
 
 interface AuthModalProps {
   open: boolean;
@@ -18,10 +19,18 @@ interface AuthModalProps {
 }
 
 export function AuthModal({ open, onOpenChange }: AuthModalProps) {
+  const [activeTab, setActiveTab] = useState('sign-in');
+  const [initialSignUpEmail, setInitialSignUpEmail] = useState('');
+
+  const handleSwitchToSignUp = (email: string) => {
+    setInitialSignUpEmail(email);
+    setActiveTab('sign-up');
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
-        <Tabs defaultValue="sign-in" className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <DialogHeader className="mb-4">
             <DialogTitle className="text-center text-2xl">
                 Welcome
@@ -35,10 +44,10 @@ export function AuthModal({ open, onOpenChange }: AuthModalProps) {
             </TabsList>
           </DialogHeader>
           <TabsContent value="sign-in">
-            <SignInForm />
+            <SignInForm onSwitchToSignUp={handleSwitchToSignUp} />
           </TabsContent>
           <TabsContent value="sign-up">
-            <SignUpForm />
+            <SignUpForm initialEmail={initialSignUpEmail} />
           </TabsContent>
         </Tabs>
       </DialogContent>

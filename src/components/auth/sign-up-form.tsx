@@ -9,13 +9,19 @@ import { FirebaseError } from 'firebase/app';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { useState, useEffect } from 'react';
 
-export function SignUpForm() {
-    const [email, setEmail] = useState('');
+export function SignUpForm({ initialEmail = '' }: { initialEmail?: string }) {
+    const [email, setEmail] = useState(initialEmail);
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const { auth } = useFirebase();
     const { toast } = useToast();
+
+    useEffect(() => {
+        if (initialEmail) {
+            setEmail(initialEmail);
+        }
+    }, [initialEmail]);
 
     useEffect(() => {
         if (error) {

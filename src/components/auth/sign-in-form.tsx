@@ -3,13 +3,13 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useFirebase, initiateEmailSignIn } from '@/firebase';
+import { useFirebase } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { FirebaseError } from 'firebase/app';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { useState, useEffect } from 'react';
 
-export function SignInForm() {
+export function SignInForm({ onSwitchToSignUp }: { onSwitchToSignUp: (email: string) => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -40,7 +40,6 @@ export function SignInForm() {
     setLoading(true);
 
     try {
-      // Use non-blocking sign-in
       await signInWithEmailAndPassword(auth, email, password);
       // Let onAuthStateChanged handle the redirect.
     } catch (e: any) {
@@ -48,9 +47,12 @@ export function SignInForm() {
       if (e instanceof FirebaseError) {
         switch (e.code) {
           case 'auth/user-not-found':
-          case 'auth/wrong-password':
           case 'auth/invalid-credential':
-            errorMessage = 'Invalid email or password.';
+            errorMessage = 'No account found with this email. Please sign up.';
+            onSwitchToSignUp(email);
+            break;
+          case 'auth/wrong-password':
+            errorMessage = 'Invalid password. Please try again.';
             break;
           case 'auth/invalid-email':
             errorMessage = 'Please enter a valid email address.';

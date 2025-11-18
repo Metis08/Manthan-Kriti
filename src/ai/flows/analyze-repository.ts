@@ -22,10 +22,8 @@ async function getFilePaths(repoName: string, path: string = ''): Promise<string
 
     if (!response.ok) {
         console.error(`Failed to fetch contents for ${repoName} at path ${path}. Status: ${response.status} ${response.statusText}`);
-        if (response.status === 404 || response.status === 403) {
-            throw new Error(`GitHub API error: ${response.status} ${response.statusText}. Please check the repository name and your GITHUB_TOKEN.`);
-        }
-        throw new Error(`GitHub API error: ${response.statusText}`);
+        // Throw a specific error to be caught by the calling flow
+        throw new Error(`GitHub API error: ${response.status} ${response.statusText}. Please check the repository name and your GITHUB_TOKEN.`);
     }
 
     const items = await response.json();
@@ -34,14 +32,19 @@ async function getFilePaths(repoName: string, path: string = ''): Promise<string
     for (const item of items) {
         if (item.type === 'file') {
             const fileExtension = item.name.split('.').pop()?.toLowerCase();
+            // A more comprehensive list of text-based file extensions
             const textFileExtensions = [
-                'js', 'jsx', 'ts', 'tsx', 'html', 'css', 'scss', 'json', 'md', 'py', 'java', 'c', 'cpp', 'h', 'cs', 'go', 'rs', 'sh', 'swift', 'kt', 'kts', 'rb', 'php', 'pl', 'lua', 'groovy', 'xml', 'yml', 'yaml', 'toml', 'env', 'dockerfile', 'sql', 'gitignore', 'readme'
+                'js', 'jsx', 'ts', 'tsx', 'html', 'css', 'scss', 'json', 'md', 'py', 'java', 'c', 'cpp', 'h', 'cs', 'go', 'rs', 'sh', 'swift', 'kt', 'kts', 'rb', 'php', 'pl', 'lua', 'groovy', 'xml', 'yml', 'yaml', 'toml', 'env', 'dockerfile', 'sql', 'gitignore', 'readme', 'properties', 'ini', 'bat', 'ps1', 'r', 'dart', 'f', 'for', 'ftn', 'f90', 'f95', 'f03', 'f08'
             ];
             if (fileExtension && textFileExtensions.includes(fileExtension)) {
                  files.push(item.path);
             }
         } else if (item.type === 'dir') {
-            files = files.concat(await getFilePaths(repoName, item.path));
+            // Ignore common directories that don't contain source code
+            const ignoredDirs = ['node_modules', '.git', '.vscode', 'dist', 'build', 'out'];
+            if (!ignoredDirs.includes(item.name)) {
+                files = files.concat(await getFilePaths(repoName, item.path));
+            }
         }
     }
     return files;
@@ -54,7 +57,7 @@ async function getFileContent(repoName: string, filePath: string): Promise<strin
 
     if (!response.ok) {
         console.error(`Failed to fetch content for ${filePath}. Status: ${response.status} ${response.statusText}`);
-        return null;
+        return null; // Return null to indicate failure for this file
     }
     const data = await response.json();
     
@@ -77,12 +80,13 @@ async function getRepositoryFiles(repoName: string): Promise<FileWithContent[]> 
         const filePaths = await getFilePaths(repoName);
         const fileContents: FileWithContent[] = [];
 
-        for (const filePath of filePaths) {
+        // Use Promise.all to fetch file contents in parallel for better performance
+        await Promise.all(filePaths.map(async (filePath) => {
             const content = await getFileContent(repoName, filePath);
             if (content) {
                 fileContents.push({ path: filePath, content });
             }
-        }
+        }));
         
         if (fileContents.length === 0) {
             console.warn(`No analyzable files found for repository: ${repoName}`);
@@ -91,6 +95,7 @@ async function getRepositoryFiles(repoName: string): Promise<FileWithContent[]> 
         return fileContents;
     } catch (error) {
         console.error(`Error fetching repository files for ${repoName}:`, error);
+        // Re-throw the error so it can be caught by the main flow
         throw new Error(`Failed to fetch repository files. ${error instanceof Error ? error.message : 'An unknown error occurred.'}`);
     }
 }
@@ -102,7 +107,7 @@ const AnalyzeRepositoryInputSchema = z.object({
 export type AnalyzeRepositoryInput = z.infer<typeof AnalyzeRepositoryInputSchema>;
 
 const AnalyzeRepositoryOutputSchema = z.object({
-  repositorySummary: z.string().describe('A high-level summary of the entire repository, its purpose, and technologies used.'),
+  repositorySummary: z.string().describe('A detailed summary of the entire repository, its purpose, and technologies used.'),
 });
 export type AnalyzeRepositoryOutput = z.infer<typeof AnalyzeRepositoryOutputSchema>;
 
@@ -118,9 +123,15 @@ const analyzeRepositoryPrompt = ai.definePrompt({
     
     Repository Name: {{{repositoryName}}}
 
-    You have been provided with the content of all analyzable files from the repository. Your task is to perform a comprehensive analysis and return a structured JSON object with a single "repositorySummary" field.
+    You have been provided with the content of all analyzable text files from the repository. Your task is to perform a comprehensive analysis and provide a detailed summary.
 
-    Write a high-level summary of the entire project. Explain its purpose, the technologies used, and how the different parts work together.
+    Please write a detailed, high-level summary of the entire project. Your summary should explain:
+    1.  **Core Purpose**: What is the primary goal of this project? What problem does it solve?
+    2.  **Key Technologies**: What are the main frameworks, languages, and libraries used?
+    3.  **Architecture Overview**: How do the different parts of the application (e.g., frontend, backend, database, AI flows) work together? Describe the overall structure.
+    4.  **Execution Flow**: Briefly explain what happens when a user interacts with the application.
+
+    Your response must be a structured JSON object with a single field: "repositorySummary".
 
     Here is the list of files and their content:
     {{#each files}}
@@ -164,9 +175,12 @@ const analyzeRepositoryFlow = ai.defineFlow(
 
     } catch (e: any) {
         console.error(`Critical failure in analyzeRepositoryFlow for ${repositoryName}:`, e);
+        // Pass a more descriptive error message to the frontend
         return {
             repositorySummary: `Failed to perform analysis. ${e.message}`,
         };
     }
   }
 );
+
+    

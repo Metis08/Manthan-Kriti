@@ -29,20 +29,20 @@ export default function RootLayout({
       <body className="font-body antialiased">
         <FirebaseClientProvider>
           <div className="flex flex-col min-h-screen">
-            <header className="px-4 lg:px-6 h-16 flex items-center bg-background border-b z-20 sticky top-0">
+            <header className="px-4 lg:px-6 h-16 flex items-center bg-background/80 backdrop-blur-sm border-b z-20 sticky top-0">
               <Link href="/" className="flex items-center justify-center gap-2">
                 <Triangle className="h-6 w-6 text-primary" />
                 <span className="font-headline text-lg font-semibold">Code Insights</span>
               </Link>
               <nav className="ml-auto hidden md:flex items-center gap-4 sm:gap-6">
                 <Link
-                  href="/features"
+                  href="/#features"
                   className="text-sm font-medium hover:underline underline-offset-4"
                 >
                   Features
                 </Link>
                 <Link
-                  href="/how-it-works"
+                  href="/#how-it-works"
                   className="text-sm font-medium hover:underline underline-offset-4"
                 >
                   How It Works
@@ -88,4 +88,3 @@ function SidebarTrigger() {
     // For now it will just be a button that does nothing
     return <Button variant="ghost" size="icon" className="md:hidden"><Triangle /></Button>
 }
-

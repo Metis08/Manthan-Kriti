@@ -1,131 +1,181 @@
 
 import { Button } from '@/components/ui/button';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { ArrowRight, Code, GitBranch, Terminal } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ArrowRight, Bot, Cpu, GitBranch, Github, BookCopy, Zap, Search, FileCode2 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 
+const features = [
+  {
+    icon: GitBranch,
+    title: 'Smart Repository Analysis',
+    description: 'Automatically scan and index entire codebases, understanding structure, dependencies, and patterns.',
+  },
+  {
+    icon: BookCopy,
+    title: 'AI Documentation',
+    description: 'Generate comprehensive documentation with code explanations, API references, and architecture diagrams.',
+  },
+  {
+    icon: Bot,
+    title: 'Interactive Q&A',
+    description: 'Ask questions about any part of the codebase and get instant, context-aware answers.',
+  },
+  {
+    icon: FileCode2,
+    title: 'UI Code Generation',
+    description: 'Request UI components and get production-ready code generated from your specifications.',
+  },
+  {
+    icon: Cpu,
+    title: 'Code Understanding',
+    description: 'Deep semantic analysis reveals how components interact, data flows, and architectural decisions.',
+  },
+  {
+    icon: Zap,
+    title: 'Lightning Fast',
+    description: 'Powered by cutting-edge AI models optimized for speed without sacrificing accuracy.',
+  },
+];
+
+const howItWorksSteps = [
+    {
+      icon: Github,
+      title: '1. Connect Your Repository',
+      description: 'Start by connecting your GitHub repository. Code Insights securely analyzes your codebase without storing your code, focusing only on metadata and structure.',
+    },
+    {
+      icon: Search,
+      title: '2. AI Analysis Engine',
+      description: 'Our advanced AI models parse your code to understand its architecture, identify patterns, and detect potential issues or areas for improvement.',
+    },
+    {
+      icon: BookCopy,
+      title: '3. Generate Insights & Docs',
+      description: 'Based on the analysis, the system generates comprehensive documentation, provides high-level summaries, and prepares to answer your specific questions.',
+    },
+    {
+      icon: Bot,
+      title: '4. Interact with Your Codebase',
+      description: 'Use the Q&A feature to ask questions, browse the generated documentation, and gain a deeper understanding of your project than ever before.',
+    },
+  ];
+
 export default function Home() {
-  const heroImage = PlaceHolderImages.find((p) => p.id === 'user-avatar');
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <main className="flex-1">
-        <section className="w-full py-24 md:py-32 lg:py-48">
+        <section className="w-full py-24 md:py-32 lg:py-48 bg-grid-zinc-800/[0.2]">
           <div className="container px-4 md:px-6">
-            <div className="grid gap-6 lg:grid-cols-2 lg:gap-12 xl:items-center">
-              <div className="space-y-4">
-                <div className="inline-block rounded-lg bg-muted px-3 py-1 text-sm">
-                  AI-Powered Development
-                </div>
-                <h1 className="text-4xl font-bold tracking-tighter text-primary sm:text-5xl md:text-6xl">
-                  Unlock Insights from Your Codebase
-                </h1>
-                <p className="max-w-[600px] text-muted-foreground md:text-xl/relaxed">
-                  Code Insights is an AI-powered platform that helps you
-                  understand your code, generate documentation, and accelerate
-                  your development workflow.
-                </p>
-                <div className="flex flex-col gap-2 min-[400px]:flex-row">
-                  <Button asChild size="lg">
-                    <Link href="/sign-up">
-                      Get Started Free
-                      <ArrowRight className="ml-2" />
-                    </Link>
-                  </Button>
-                  <Button asChild size="lg" variant="outline">
-                    <Link href="/features">
-                      Learn More
-                    </Link>
-                  </Button>
-                </div>
+            <div className="flex flex-col items-center space-y-6 text-center">
+              <h1 className="text-4xl font-bold tracking-tighter text-primary sm:text-6xl md:text-7xl">
+                Master Any Codebase
+              </h1>
+              <p className="max-w-[700px] text-muted-foreground md:text-xl">
+                Code Insights is an AI-powered platform that helps you
+                understand your code, generate documentation, and accelerate
+                your development workflow.
+              </p>
+              <div className="flex flex-col gap-4 min-[400px]:flex-row">
+                <Button asChild size="lg">
+                  <Link href="/sign-up">
+                    Get Started Free
+                    <ArrowRight className="ml-2" />
+                  </Link>
+                </Button>
+                <Button asChild size="lg" variant="outline">
+                  <Link href="#">
+                    <Github className="mr-2" />
+                    Connect your GitHub
+                  </Link>
+                </Button>
               </div>
-              <div className="relative">
-                {heroImage && (
-                  <Image
-                    alt="Hero"
-                    className="mx-auto aspect-video overflow-hidden rounded-xl object-cover object-center sm:w-full"
-                    data-ai-hint={heroImage.imageHint}
-                    height="400"
-                    src="https://picsum.photos/seed/1/600/400"
-                    width="600"
-                  />
-                )}
-                <div className="absolute -bottom-8 -right-8 w-48 rounded-lg bg-card p-4 shadow-lg">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Code className="text-primary"/>
-                    <h4 className="font-semibold">New Summary</h4>
-                  </div>
-                  <p className="text-xs text-muted-foreground">AI just analyzed your `layout.tsx` file.</p>
-                </div>
-              </div>
-
             </div>
           </div>
         </section>
 
-        <section className="w-full py-12 md:py-24 lg:py-32 bg-muted">
+        <section id="features" className="w-full py-12 md:py-24 lg:py-32 bg-background">
           <div className="container px-4 md:px-6">
-            <div className="flex flex-col items-center justify-center space-y-4 text-center">
-              <div className="space-y-2">
-                <div className="inline-block rounded-lg bg-background px-3 py-1 text-sm">
-                  Key Features
+            <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
+                <div className="inline-block rounded-lg bg-muted px-3 py-1 text-sm">
+                    Key Features
                 </div>
                 <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl">
-                  A Better Way to Understand Code
+                Everything You Need to Master Any Codebase
                 </h2>
                 <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
-                  From intelligent code analysis to documentation generation, we
-                  have you covered.
+                Powerful AI tools that transform how you understand, document, and work with code.
                 </p>
-              </div>
             </div>
-            <div className="mx-auto grid max-w-5xl items-start gap-8 py-12 sm:grid-cols-2 md:gap-12 lg:grid-cols-3">
-              <div className="grid gap-2">
-                <div className="flex items-center gap-3">
-                  <div className="bg-primary/10 text-primary p-2 rounded-full">
-                    <Code className="h-6 w-6" />
-                  </div>
-                  <h3 className="text-xl font-bold">Code Analysis</h3>
+            <div className="mx-auto grid max-w-5xl items-start gap-8 sm:grid-cols-2 md:gap-12 lg:grid-cols-3">
+              {features.map((feature, index) => (
+                <div key={index} className="grid gap-2">
+                    <div className="flex items-center gap-3">
+                        <div className="bg-primary/10 text-primary p-2 rounded-full">
+                            <feature.icon className="h-6 w-6" />
+                        </div>
+                        <h3 className="text-xl font-bold">{feature.title}</h3>
+                    </div>
+                    <p className="text-muted-foreground">
+                        {feature.description}
+                    </p>
                 </div>
-                <p className="text-muted-foreground">
-                  Automatically analyze your code for quality, performance, and
-                  security issues.
-                </p>
-              </div>
-              <div className="grid gap-2">
-                <div className="flex items-center gap-3">
-                  <div className="bg-primary/10 text-primary p-2 rounded-full">
-                    <GitBranch className="h-6 w-6" />
-                  </div>
-                  <h3 className="text-xl font-bold">Repository Insights</h3>
-                </div>
-                <p className="text-muted-foreground">
-                  Get a high-level overview of your repositories and track
-                  progress over time.
-                </p>
-              </div>
-              <div className="grid gap-2">
-                <div className="flex items-center gap-3">
-                  <div className="bg-primary/10 text-primary p-2 rounded-full">
-                    <Terminal className="h-6 w-6" />
-                  </div>
-                  <h3 className="text-xl font-bold">AI-Powered Q&A</h3>
-                </div>
-                <p className="text-muted-foreground">
-                  Ask questions about your codebase in natural language and get
-                  instant answers.
-                </p>
-              </div>
-            </div>
-            <div className="flex justify-center">
-                <Button asChild>
-                    <Link href="/features">
-                        See All Features
-                        <ArrowRight className="ml-2" />
-                    </Link>
-                </Button>
+              ))}
             </div>
           </div>
+        </section>
+
+        <section id="how-it-works" className="w-full py-12 md:py-24 lg:py-32 bg-muted">
+            <div className="container px-4 md:px-6">
+            <div className="flex flex-col items-center justify-center space-y-4 text-center">
+                <div className="space-y-2">
+                <div className="inline-block rounded-lg bg-background px-3 py-1 text-sm">
+                    How It Works
+                </div>
+                <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl">
+                    A Simple, Powerful Process
+                </h2>
+                <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
+                    Our platform is designed to be intuitive and powerful, transforming complex codebases into understandable insights in just a few steps.
+                </p>
+                </div>
+            </div>
+            <div className="mx-auto grid max-w-4xl gap-8 py-12 md:grid-cols-2 md:gap-12 relative">
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+                    <Image src="https://picsum.photos/seed/rocket/400/400" alt="How it works" width={400} height={400} className="rounded-full opacity-10" data-ai-hint="abstract illustration" />
+                </div>
+                {howItWorksSteps.map((step, index) => (
+                    <div key={index} className="flex items-start gap-4 z-10">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+                            <step.icon className="h-6 w-6" />
+                        </div>
+                        <div className="grid gap-1">
+                            <h3 className="text-xl font-bold">{step.title}</h3>
+                            <p className="text-muted-foreground">{step.description}</p>
+                        </div>
+                    </div>
+                ))}
+            </div>
+            </div>
+        </section>
+
+        <section className="w-full py-12 md:py-24 lg:py-32">
+            <div className="container grid items-center justify-center gap-4 px-4 text-center md:px-6">
+                <div className="space-y-3">
+                    <h2 className="text-3xl font-bold tracking-tighter md:text-4xl/tight">Ready to Master Your Code?</h2>
+                    <p className="mx-auto max-w-[600px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
+                    Start analyzing repositories, generating documentation, and building faster—all for free.
+                    </p>
+                </div>
+                <div className="mx-auto w-full max-w-sm space-y-2">
+                    <Button asChild size="lg" className="w-full">
+                        <Link href="/sign-up">
+                            Get Started Free
+                            <ArrowRight className="ml-2" />
+                        </Link>
+                    </Button>
+                </div>
+            </div>
         </section>
       </main>
     </div>

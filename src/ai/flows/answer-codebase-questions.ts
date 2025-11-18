@@ -1,7 +1,7 @@
 'use server';
 
 /**
- * @fileOverview A flow that answers questions about the codebase by understanding code and documentation.
+ * @fileOverview A flow that answers questions about the codebase by understanding code and documentation, or answers general questions.
  *
  * - answerCodebaseQuestion - A function that handles the question answering process.
  * - AnswerCodebaseQuestionInput - The input type for the answerCodebaseQuestion function.
@@ -12,14 +12,14 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const AnswerCodebaseQuestionInputSchema = z.object({
-  question: z.string().describe('The question about the codebase.'),
+  question: z.string().describe('The question to be answered.'),
   codeContext: z.string().optional().describe('Relevant code snippets or file paths for context.'),
   documentationContext: z.string().optional().describe('Relevant documentation snippets for context.'),
 });
 export type AnswerCodebaseQuestionInput = z.infer<typeof AnswerCodebaseQuestionInputSchema>;
 
 const AnswerCodebaseQuestionOutputSchema = z.object({
-  answer: z.string().describe('The answer to the question, incorporating code and documentation context.'),
+  answer: z.string().describe('The answer to the question, incorporating context if provided.'),
 });
 export type AnswerCodebaseQuestionOutput = z.infer<typeof AnswerCodebaseQuestionOutputSchema>;
 
@@ -31,23 +31,24 @@ const answerCodebaseQuestionPrompt = ai.definePrompt({
   name: 'answerCodebaseQuestionPrompt',
   input: {schema: AnswerCodebaseQuestionInputSchema},
   output: {schema: AnswerCodebaseQuestionOutputSchema},
-  prompt: `You are an AI assistant helping developers understand a codebase.
-
-  You will be provided with a question, and relevant code snippets and documentation.
-
-  Use the provided information to answer the question as accurately and completely as possible.
-
-  Question: {{{question}}}
-
+  prompt: `You are an AI assistant.
   {{#if codeContext}}
+  You are an expert developer helping a user understand their codebase.
+  Use the provided code and documentation context to answer the question as accurately as possible.
+  
   Code Context:
-  {{codeContext}}
-  {{/if}}
+  {{{codeContext}}}
 
   {{#if documentationContext}}
   Documentation Context:
-  {{documentationContext}}
+  {{{documentationContext}}}
   {{/if}}
+
+  {{else}}
+  Answer the following question.
+  {{/if}}
+  
+  Question: {{{question}}}
   `,
 });
 

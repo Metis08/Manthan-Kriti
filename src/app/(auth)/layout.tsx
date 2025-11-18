@@ -13,7 +13,7 @@ export default function AuthLayout({
 
     useEffect(() => {
         if (!isUserLoading && user) {
-            redirect('/repositories');
+            redirect('/');
         }
     }, [user, isUserLoading]);
 

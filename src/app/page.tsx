@@ -66,8 +66,8 @@ export default function Home() {
     <div className="flex flex-col min-h-screen bg-background">
       <main className="flex-1">
         <section className="w-full py-24 md:py-32 lg:py-48 bg-grid-zinc-800/[0.2]">
-          <div className="container px-4 md:px-6 flex flex-col items-center justify-center text-center">
-            <div className="space-y-6">
+          <div className="container px-4 md:px-6">
+            <div className="flex flex-col items-center justify-center space-y-6 text-center">
               <h1 className="text-4xl font-bold tracking-tighter text-primary sm:text-6xl md:text-7xl">
                 Master Any Codebase
               </h1>
@@ -84,7 +84,7 @@ export default function Home() {
                   </Link>
                 </Button>
                 <Button asChild size="lg" variant="outline">
-                  <Link href="#">
+                  <Link href="/repositories">
                     <Github className="mr-2" />
                     Connect your GitHub
                   </Link>
